@@ -100,6 +100,7 @@ describe('rules', function () {
 
 describe('staff', function () {
     beforeEach(function () {
+        $this->travelTo(now()->setDate(2026, 10, 1)->setTime(12, 0));
         $this->actingAs(User::factory()->admin()->create());
     });
 
