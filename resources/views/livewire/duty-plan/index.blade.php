@@ -361,24 +361,143 @@
 
         <button
             type="button"
-            wire:click="autoAssign"
-            wire:confirm="Bestehende Einteilungen im ausgewählten Zeitraum werden neu erstellt. Fortfahren?"
+            wire:click="startAutoAssign"
             wire:loading.attr="disabled"
-            wire:target="autoAssign"
+            wire:target="startAutoAssign,autoAssign"
             class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
 
-            <span wire:loading.remove wire:target="autoAssign">
+            <span wire:loading.remove wire:target="startAutoAssign,autoAssign">
                 Automatisch einteilen
             </span>
 
-            <span wire:loading wire:target="autoAssign">
+            <span wire:loading wire:target="startAutoAssign,autoAssign">
                 Einteilung läuft ...
             </span>
 
         </button>
 
     </div>
+
+
+    {{-- Auswahl bei bereits eingeteiltem Zeitraum --}}
+    @if($showAssignChoice)
+        <section class="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:p-6">
+
+            <h3 class="font-semibold text-slate-900">
+                Der Zeitraum ist bereits eingeteilt
+            </h3>
+
+            <p class="mt-1 text-sm text-slate-600">
+                Wie soll die automatische Einteilung vorgehen?
+            </p>
+
+            <div class="mt-4 grid gap-4 lg:grid-cols-2">
+
+                <div class="rounded-lg border border-slate-200 bg-white p-4">
+                    <div class="font-medium text-slate-900">Ab Datum anpassen (empfohlen)</div>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Dienste vor diesem Tag bleiben unverändert. Danach werden nur Ausfälle ersetzt,
+                        freie Plätze besetzt und so wenige Dienste wie nötig verschoben, damit die Verteilung fair bleibt.
+                        Betroffene Helfer bekommen eine E-Mail.
+                    </p>
+
+                    <label class="mt-3 mb-1 block text-sm font-medium text-slate-700">
+                        Anpassen ab
+                    </label>
+
+                    <input
+                        wire:model="reassignFrom"
+                        type="date"
+                        min="{{ $dateFrom }}"
+                        max="{{ $dateTo }}"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 sm:w-auto"
+                    >
+
+                    @error('reassignFrom')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+
+                    <div class="mt-3">
+                        <button
+                            type="button"
+                            wire:click="partialAutoAssign"
+                            wire:loading.attr="disabled"
+                            wire:target="partialAutoAssign"
+                            class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                        >
+                            <span wire:loading.remove wire:target="partialAutoAssign">Ab Datum anpassen</span>
+                            <span wire:loading wire:target="partialAutoAssign">Anpassung läuft ...</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rounded-lg border border-slate-200 bg-white p-4">
+                    <div class="font-medium text-slate-900">Komplett neu einteilen</div>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Alle Einteilungen im gewählten Zeitraum werden gelöscht und neu vergeben – auch bereits
+                        vergangene Dienste. Es werden keine E-Mails verschickt.
+                    </p>
+
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            wire:click="autoAssign"
+                            wire:confirm="Alle Einteilungen im ausgewählten Zeitraum werden gelöscht und neu erstellt. Fortfahren?"
+                            class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+                        >
+                            Komplett neu einteilen
+                        </button>
+
+                        <button
+                            type="button"
+                            wire:click="cancelAssignChoice"
+                            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                            Abbrechen
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    @endif
+
+
+    {{-- Änderungen der letzten Anpassung --}}
+    @if($reassignChanges !== [])
+        <details class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:px-6">
+            <summary class="cursor-pointer text-sm font-medium text-slate-900">
+                {{ count($reassignChanges) }} Änderungen der letzten Anpassung anzeigen
+            </summary>
+
+            <ul class="mt-3 divide-y divide-slate-100 text-sm">
+                @foreach($reassignChanges as $change)
+                    <li class="py-2">
+                        <span class="font-medium">{{ \Carbon\Carbon::parse($change['date'])->format('d.m.Y') }}</span>
+                        · {{ $change['duty_name'] }}:
+                        @if($change['removed'])
+                            <span class="text-red-700 line-through">{{ $change['removed'] }}</span>
+                        @endif
+                        @if($change['removed'] && $change['added'])
+                            →
+                        @endif
+                        @if($change['added'])
+                            <span class="text-emerald-700">{{ $change['added'] }}</span>
+                            @unless($change['removed'])
+                                <span class="text-slate-500">(neu eingeteilt)</span>
+                            @endunless
+                        @else
+                            <span class="text-slate-500">(ausgetragen)</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
 
 
     {{-- Diensttermine --}}
