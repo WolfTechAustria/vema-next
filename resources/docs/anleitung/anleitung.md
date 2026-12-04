@@ -404,22 +404,41 @@ Der typische Ablauf in fünf Schritten:
 4. **Termine erzeugen** – VEMA legt alle Einzeltermine im Zeitraum an.
 5. **Automatisch einteilen** – oder die Helfer manuell auswählen.
 
+**Statusleiste:** Oben auf der Seite zeigt VEMA diese fünf Schritte mit ihrem Stand, z. B. „3 aktiv“ bei den Helfern oder „40 von 52 vollständig · 14 Plätze offen“ bei der Einteilung. Erledigte Schritte haben einen Haken, der nächste offene Schritt ist dunkel hervorgehoben. Ein Klick auf einen Schritt bringt Sie direkt dorthin.
+
+Darunter ist die Seite in drei Bereiche (Reiter) gegliedert:
+
+- **Einteilung:** Termine erzeugen, automatisch einteilen, exportieren und die Einteilung monatsweise ansehen und ändern (Kapitel 6.6).
+- **Helfer-Übersicht:** wer wie viele Dienste hat und wer wann abwesend ist (Kapitel 6.4).
+- **Einstellungen:** Name, Zeitraum, Feiertage, PDF-Hinweis, Dienstbezeichnungen sowie Duplizieren und Löschen des Plans (Kapitel 6.2 und 6.3).
+
 ### 6.2 Dienstplan anlegen und verwalten
 
 ![Neuen Dienstplan erstellen](bilder/12-dienstplan-neu.png)
 
-- **+ Neuer Dienstplan:** Name, Von, Bis eingeben. Ist das Häkchen „Dienstbezeichnungen (und Helferliste) vom aktuell ausgewählten Dienstplan übernehmen“ gesetzt, müssen Sie diese nicht neu erfassen. Mit **Dienstplan erstellen** abschließen.
-- **Auswahlfeld „Dienstplan“:** zwischen mehreren Plänen wechseln.
-- **Speichern:** Änderungen an Name, Zeitraum und Feiertagsregel sichern.
+**+ Neuer Dienstplan** öffnet einen Assistenten, der Sie durch alle fünf Schritte führt:
+
+1. **Grunddaten:** Name, Von, Bis und ob Feiertage ausgelassen werden. Unter „Dienstbezeichnungen und Helfer übernehmen von“ ist der letzte Plan vorausgewählt – so müssen Sie Dienste und Helferliste nicht neu erfassen. Termine und Einteilungen werden nie übernommen.
+2. **Dienstbezeichnungen** prüfen oder anlegen.
+3. **Helfer:** Anzahl der Helfer, Link zu **Helfer verwalten** und gegebenenfalls **Helfer von „…“ übernehmen**.
+4. **Termine erzeugen:** VEMA zeigt vorab, wie viele Termine ungefähr entstehen.
+5. **Automatisch einteilen** – oder **Lieber selbst einteilen**.
+
+Ab Schritt 2 können Sie mit **Weiter** Schritte überspringen und den Assistenten jederzeit schließen; die Statusleiste zeigt danach, was noch fehlt.
+
+Im Reiter **Einstellungen**:
+
+- **Auswahlfeld „Dienstplan“** (oben auf der Seite): zwischen mehreren Plänen wechseln.
+- **Speichern:** Änderungen an Name, Zeitraum, Feiertagsregel und PDF-Hinweis sichern.
+- **Österreichische Feiertage auslassen:** An gesetzlichen Feiertagen (inkl. Ostermontag, Christi Himmelfahrt, Pfingstmontag, Fronleichnam) werden keine Termine erzeugt.
 - **Duplizieren:** erstellt eine Kopie („… Kopie“) mit Dienstbezeichnungen und Helferliste, aber ohne Termine.
 - **Löschen:** entfernt den Plan inklusive aller Termine und Einteilungen.
-- **Österreichische Feiertage auslassen:** An gesetzlichen Feiertagen (inkl. Ostermontag, Christi Himmelfahrt, Pfingstmontag, Fronleichnam) werden keine Termine erzeugt.
 
 ### 6.3 Dienstbezeichnungen
 
 ![Dienstbezeichnung bearbeiten](bilder/13-dienstbezeichnung-bearbeiten.png)
 
-Über **+ Neue Dienstbezeichnung** bzw. **Bearbeiten** legen Sie fest:
+Die Dienstbezeichnungen finden Sie im Reiter **Einstellungen** (bzw. in Schritt 2 des Assistenten). Über **+ Neue Dienstbezeichnung** bzw. **Bearbeiten** legen Sie fest:
 
 | Feld | Bedeutung |
 |---|---|
@@ -443,6 +462,8 @@ In der Liste können Sie die Reihenfolge mit **↑ ↓** ändern, einen Dienst *
 - Die Spalte **Fähigkeiten** zeigt, welche Dienste die Person übernehmen darf.
 - **Helfer von anderem Plan übernehmen** kopiert die Helferliste eines anderen Plans.
 - Im Abschnitt **Externe Helfer** können auch Personen ohne Mitgliedschaft (aus den externen Kontakten) eingeteilt werden.
+
+**Helfer-Übersicht:** Im gleichnamigen Reiter des Dienstplans sehen Sie für jeden Helfer, wie viele Dienste er im Zeitraum hat – davon bereits **geleistet** und **kommend**. Oben stehen der Durchschnitt sowie die geringste und höchste Zahl. Wer mindestens zwei Dienste über bzw. unter dem Durchschnitt liegt, ist mit *viele Dienste* bzw. *wenige Dienste* markiert. In der Spalte **Abwesenheiten** stehen die eingetragenen Abwesenheiten im Zeitraum.
 
 ### 6.5 Abwesenheiten
 
@@ -473,13 +494,20 @@ Unter **Abwesenheiten** tragen Sie Urlaube oder sonstige Verhinderungen ein: **H
 
 Wenn Sie nur einzelne Termine ändern möchten, tun Sie das manuell.
 
-**Manuell einteilen:** In der Tabelle **Diensttermine** wählen Sie pro Termin bei **Helfer 1, Helfer 2 …** eine Person aus. Es werden nur passende und verfügbare Helfer angeboten. Der **Status** zeigt *Vollständig*, *Teilweise* oder *Offen*.
+**Einteilung ansehen:** Der Reiter **Einteilung** zeigt immer einen Monat; mit **← →** blättern Sie. Mit **Liste | Kalender** wechseln Sie die Ansicht:
+
+- **Liste:** Termine nach Kalenderwochen, mit den eingeteilten Helfern. Freie Plätze sind rot als *offen* markiert.
+- **Kalender:** ein Monatskalender mit den Diensten und Namen je Tag. Ein roter Punkt zeigt offene Plätze.
+
+Über die Filter zeigen Sie nur eine **Dienstbezeichnung**, nur die Dienste eines **Helfers** oder **nur offene Plätze** an.
+
+**Manuell einteilen:** In der Liste klicken Sie beim Termin auf **Bearbeiten**, im Kalender auf den Tag. Dann wählen Sie bei **Helfer 1, Helfer 2 …** eine Person aus. Es werden nur passende und verfügbare Helfer angeboten.
 
 ![Dienstplan am Smartphone](bilder/38-mobil-dienstplan.png)
 
 ### 6.7 Export
 
-Über **Excel exportieren** oder **PDF exportieren** erhalten Sie den Dienstplan zum Aushängen oder Weitergeben. Mit den Filtern **Export** (Wochentag) und **Dienstbezeichnung** lässt sich der Export einschränken – z. B. nur alle Freitage oder nur den Ausschank.
+Über **Export** im Reiter **Einteilung** erhalten Sie den Dienstplan als **Excel** oder **PDF** zum Aushängen oder Weitergeben – immer für den ganzen Zeitraum des Plans. Mit den Filtern **Wochentag** und **Dienstbezeichnung** lässt sich der Export einschränken – z. B. nur alle Freitage oder nur den Ausschank.
 
 ### 6.8 Diensttausch
 

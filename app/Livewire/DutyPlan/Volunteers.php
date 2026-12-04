@@ -9,16 +9,26 @@ use App\Models\ExternalContact;
 use App\Models\Member;
 use App\Models\Skill;
 use App\Services\ActivityLogger;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class Volunteers extends Component
 {
     public string $search = '';
 
+    /**
+     * Über ?plan= lässt sich die Seite direkt für einen Plan öffnen (z. B. aus
+     * der Statusleiste oder dem Assistenten des Dienstplans).
+     */
+    #[Url(as: 'plan')]
     public ?int $planId = null;
 
     public function mount(): void
     {
+        if ($this->planId && DutyPlan::query()->whereKey($this->planId)->exists()) {
+            return;
+        }
+
         $plan = DutyPlan::query()
             ->orderByDesc('date_from')
             ->first();
