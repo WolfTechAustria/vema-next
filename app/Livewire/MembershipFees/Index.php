@@ -2,6 +2,8 @@
 
 namespace App\Livewire\MembershipFees;
 
+use App\Enums\Feature;
+use App\Exports\MembershipFeesExport;
 use App\Mail\MembershipFeePrescriptionMail;
 use App\Models\Member;
 use App\Models\MembershipFeeEntry;
@@ -11,7 +13,10 @@ use App\Models\Template;
 use App\Services\ActivityLogger;
 use App\Services\ImapSentMailService;
 use App\Services\MailQuota;
+use App\Services\MembershipFeeYearStatus;
 use App\Services\PdfLetterheadService;
+use App\Services\PlanEntitlements;
+use App\Services\SepaDebitRuns;
 use App\Services\TemplateRendererService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Collection;
@@ -20,9 +25,20 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class Index extends Component
 {
+    public const TABS = [
+        'beitraege' => 'Beiträge',
+        'versand' => 'Versand & Erinnerungen',
+        'einstellungen' => 'Einstellungen',
+    ];
+
+    #[Url]
+    public string $tab = 'beitraege';
+
     #[Url]
     public string $statusFilter = 'all';
 
@@ -45,6 +61,11 @@ class Index extends Component
     public string $emailFilter = 'all';
 
     public array $selectedEntries = [];
+
+    /**
+     * Zuletzt per „✓ Bezahlt“ abgehakter Beitrag – für „Rückgängig“.
+     */
+    public ?int $lastPaidEntryId = null;
 
     public bool $showCreateYear = false;
 
@@ -70,7 +91,291 @@ class Index extends Component
 
         $this->yearId = $year?->yearID;
 
+        if (! array_key_exists($this->tab, self::TABS)) {
+            $this->tab = 'beitraege';
+        }
+
         $this->updatedYearId();
+    }
+
+    public function setTab(string $tab): void
+    {
+        if (array_key_exists($tab, self::TABS)) {
+            $this->tab = $tab;
+        }
+    }
+
+    /**
+     * Springt aus der Statusleiste in die Liste der offenen Beiträge.
+     */
+    public function showOpenEntries(): void
+    {
+        $this->tab = 'beitraege';
+        $this->statusFilter = 'open';
+        $this->reminderFilter = 'all';
+        $this->emailFilter = 'all';
+        $this->search = '';
+    }
+
+    /**
+     * Wählt alle Beiträge der gefilterten Liste aus – oder hebt die Auswahl
+     * auf, wenn sie bereits vollständig ausgewählt sind.
+     */
+    public function toggleSelectAllFiltered(): void
+    {
+        $ids = $this->filteredEntries()
+            ->pluck('entryID')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        $this->selectedEntries = array_diff($ids, $this->selectedEntries) === []
+            ? []
+            : $ids;
+    }
+
+    public function markPaid(int $entryId): void
+    {
+        $this->updateStatus($entryId, 'paid');
+
+        $this->lastPaidEntryId = MembershipFeeEntry::query()
+            ->whereKey($entryId)
+            ->where('status', 'paid')
+            ->exists() ? $entryId : null;
+    }
+
+    /**
+     * Nimmt das letzte „✓ Bezahlt“ zurück (z. B. nach einem Fehltipp am Handy).
+     */
+    public function undoMarkPaid(): void
+    {
+        if ($this->lastPaidEntryId) {
+            $this->updateStatus($this->lastPaidEntryId, 'open');
+        }
+
+        $this->lastPaidEntryId = null;
+    }
+
+    /**
+     * Markiert alle ausgewählten offenen Beiträge mit dem heutigen Datum als
+     * bezahlt (Beiträge im Lastschrift-Einzug bleiben unberührt).
+     */
+    public function markSelectedPaid(): void
+    {
+        if (! $this->selectedYearIsEditable()) {
+            session()->flash('error', 'Dieses Beitragsjahr ist abgeschlossen und kann nicht mehr verändert werden.');
+
+            return;
+        }
+
+        $entries = MembershipFeeEntry::query()
+            ->with(['member', 'year'])
+            ->where('yearID', $this->yearId)
+            ->whereIn('entryID', $this->selectedEntries)
+            ->where('status', 'open')
+            ->get()
+            ->reject(fn (MembershipFeeEntry $entry) => $entry->isPending())
+            ->values();
+
+        if ($entries->isEmpty()) {
+            session()->flash('error', 'Unter den ausgewählten Beiträgen ist kein offener.');
+
+            return;
+        }
+
+        MembershipFeeEntry::query()
+            ->whereKey($entries->pluck('entryID'))
+            ->update(['status' => 'paid', 'paid_at' => now(), 'payment_method' => null]);
+
+        $year = $entries->first()->year;
+
+        ActivityLogger::log(
+            'fee.entries_marked_paid',
+            $entries->count() === 1
+                ? 'Beitrag '.$year?->year.' von „'.($entries->first()->member?->full_name ?? 'Unbekannt').'“ wurde als bezahlt markiert.'
+                : $entries->count().' Beiträge '.$year?->year.' wurden als bezahlt markiert.',
+            'MembershipFeeYear',
+            $this->yearId,
+            ActivityLogger::created(['members' => $this->memberNames($entries)], ['members' => 'Mitglieder'])
+        );
+
+        $this->selectedEntries = [];
+
+        session()->flash('success', $entries->count().' Beitrag/Beiträge als bezahlt markiert.');
+    }
+
+    /**
+     * Geführter Versand: Vorschreibungen per E-Mail an alle offenen Beiträge,
+     * die noch keine Vorschreibung erhalten haben.
+     */
+    public function sendPendingPrescriptions(MembershipFeeYearStatus $status): void
+    {
+        $year = $this->selectedYear();
+
+        if (! $year) {
+            return;
+        }
+
+        $pending = $status->pendingPrescriptions($status->entries($year))['email'];
+
+        if ($pending->isEmpty()) {
+            session()->flash('error', 'Es gibt keine offenen Vorschreibungen für den E-Mail-Versand.');
+
+            return;
+        }
+
+        $this->selectedEntries = $pending->pluck('entryID')->map(fn ($id) => (string) $id)->all();
+        $this->sendSelectedByEmail();
+        $this->selectedEntries = [];
+    }
+
+    /**
+     * Geführter Versand: Vorschreibungen für Mitglieder ohne E-Mail als PDF
+     * für den Postversand; der Versand wird je Mitglied festgehalten.
+     */
+    public function printPendingPrescriptions(MembershipFeeYearStatus $status)
+    {
+        $year = $this->selectedYear();
+
+        if (! $year) {
+            return null;
+        }
+
+        $pending = $status->pendingPrescriptions($status->entries($year))['post'];
+
+        if ($pending->isEmpty()) {
+            session()->flash('error', 'Es gibt keine offenen Vorschreibungen für den Postversand.');
+
+            return null;
+        }
+
+        return redirect()->route('membership-fees.prescriptions.selected', [
+            'entries' => $pending->pluck('entryID')->implode(','),
+            'post' => 1,
+        ]);
+    }
+
+    /**
+     * Geführter Versand: alle fälligen Erinnerungen per E-Mail.
+     */
+    public function sendDueReminders(MembershipFeeYearStatus $status): void
+    {
+        $year = $this->selectedYear();
+
+        if (! $year) {
+            return;
+        }
+
+        $due = $status->dueReminders($status->entries($year))['email'];
+
+        if ($due->isEmpty()) {
+            session()->flash('error', 'Es sind keine Erinnerungen per E-Mail fällig.');
+
+            return;
+        }
+
+        $this->selectedEntries = $due->pluck('entryID')->map(fn ($id) => (string) $id)->all();
+        $this->sendSelectedReminders();
+        $this->selectedEntries = [];
+    }
+
+    /**
+     * Geführter Versand: fällige Erinnerungen für Mitglieder ohne E-Mail als PDF.
+     */
+    public function printDueReminders(MembershipFeeYearStatus $status)
+    {
+        $year = $this->selectedYear();
+
+        if (! $year) {
+            return null;
+        }
+
+        $due = $status->dueReminders($status->entries($year))['post'];
+
+        if ($due->isEmpty()) {
+            session()->flash('error', 'Es sind keine Erinnerungen für den Postversand fällig.');
+
+            return null;
+        }
+
+        return redirect()->route('membership-fees.reminders.selected', [
+            'entries' => $due->pluck('entryID')->implode(','),
+        ]);
+    }
+
+    /**
+     * Die aktuell gefilterte Beitragsliste als Excel-Datei.
+     */
+    public function exportExcel(): ?BinaryFileResponse
+    {
+        $year = $this->selectedYear();
+
+        if (! $year) {
+            return null;
+        }
+
+        return Excel::download(
+            new MembershipFeesExport($this->filteredEntries()),
+            'mitgliedsbeitraege-'.$year->year.'-'.now()->format('Y-m-d').'.xlsx'
+        );
+    }
+
+    private function selectedYear(): ?MembershipFeeYear
+    {
+        return $this->yearId ? MembershipFeeYear::find($this->yearId) : null;
+    }
+
+    /**
+     * Beiträge des gewählten Jahres nach allen Filtern, sortiert nach Namen.
+     *
+     * @return Collection<int, MembershipFeeEntry>
+     */
+    public function filteredEntries(): Collection
+    {
+        if (! $this->yearId) {
+            return collect();
+        }
+
+        $entries = MembershipFeeEntry::query()
+            ->whereHas('member', fn ($query) => $query->where('active', 1))
+            ->with(['member', 'member.emails', 'year', 'prescriptions'])
+            ->where('yearID', $this->yearId)
+            ->when(
+                $this->statusFilter !== 'all',
+                fn ($query) => $query->where('status', $this->statusFilter)
+            )
+            ->when($this->search, function ($query) {
+                $query->whereHas('member', function ($query) {
+                    $query
+                        ->where('name', 'like', '%'.$this->search.'%')
+                        ->orWhere('surname', 'like', '%'.$this->search.'%');
+                });
+            })
+            ->when(
+                $this->emailFilter === 'with_email',
+                fn ($query) => $query->whereHas('member.emails')
+            )
+            ->when(
+                $this->emailFilter === 'without_email',
+                fn ($query) => $query->whereDoesntHave('member.emails')
+            )
+            ->get()
+            ->sortBy(fn ($entry) => ($entry->member?->surname ?? '').' '.($entry->member?->name ?? ''))
+            ->values();
+
+        return match ($this->reminderFilter) {
+            'none' => $entries
+                ->filter(fn ($entry) => $entry->status === 'open' && ! MembershipFeeYearStatus::hasPrescription($entry))
+                ->values(),
+            'due' => $entries->filter(fn ($entry) => $entry->isReminderDue())->values(),
+            'sent' => $entries
+                ->filter(fn ($entry) => $entry->prescriptions
+                    ->where('type', 'reminder')
+                    ->whereNotNull('sent_at')
+                    ->isNotEmpty()
+                )
+                ->values(),
+            default => $entries,
+        };
     }
 
     public function downloadSelected()
@@ -152,12 +457,7 @@ class Index extends Component
     public function sendSelectedByEmail(): void
     {
         $entries = MembershipFeeEntry::query()
-            ->with([
-                'member.city',
-                'member.emails',
-                'year',
-                'prescriptions',
-            ])
+            ->with(['member.emails', 'prescriptions'])
             ->whereIn('entryID', $this->selectedEntries)
             ->whereHas('member.emails')
             ->get();
@@ -174,102 +474,16 @@ class Index extends Component
         // Vor dem ersten Versand: reicht das E-Mail-Kontingent für alle?
         app(MailQuota::class)->ensureAvailable($entries->count());
 
-        $template = Template::query()
+        Template::query()
             ->where('key', 'membership_fee_prescription')
             ->where('active', true)
             ->firstOrFail();
-
-        $renderer = app(TemplateRendererService::class);
 
         $sent = 0;
         $sentEntries = collect();
 
         foreach ($entries as $entry) {
-            $member = $entry->member;
-            $year = $entry->year;
-
-            $email = $member->emails->first()?->email;
-
-            if (! $email) {
-                continue;
-            }
-
-            $gender = mb_strtolower(
-                trim((string) $member->gender)
-            );
-
-            $salutation = in_array(
-                $gender,
-                ['herr', 'm', 'male', 'männlich'],
-                true
-            )
-                ? 'lieber'
-                : 'liebe';
-
-            $amount = $entry->amount
-                ?? $year->default_amount;
-
-            $body = $renderer->membershipFeePrescription(
-                $template,
-                $entry
-            );
-
-            $pdf = Pdf::loadView(
-                'pdf.membership-fee-prescription',
-                [
-                    'entry' => $entry,
-                    'member' => $member,
-                    'year' => $year,
-                    'amount' => $amount,
-                    'salutation' => $salutation,
-                    'email' => $email,
-                    'template' => $template,
-                    'body' => $body,
-                ]
-            )->setPaper('a4', 'portrait');
-
-            $finalPdf = app(PdfLetterheadService::class)
-                ->applyClubLetterhead($pdf->output());
-
-            $filename =
-                'Mitgliedsbeitrag_'
-                .$year->year
-                .'_'
-                .$member->surname
-                .'_'
-                .$member->memberID
-                .'.pdf';
-
-            $storagePath =
-                'membership-fees/'
-                .$year->year
-                .'/'
-                .$member->memberID
-                .'/'
-                .now()->format('Ymd_His')
-                .'_'
-                .$filename;
-
-            Storage::disk('local')->put(
-                $storagePath,
-                $finalPdf
-            );
-
-            $filename =
-                'Mitgliedsbeitrag_'
-                .$year->year
-                .'_'
-                .$member->surname
-                .'.pdf';
-
-            $alreadySent = MembershipFeePrescription::query()
-                ->where('entryID', $entry->entryID)
-                ->where('type', 'prescription')
-                ->whereNotNull('sent_at')
-                ->latest('sent_at')
-                ->first();
-
-            if ($alreadySent) {
+            if (MembershipFeeYearStatus::hasPrescription($entry)) {
                 $this->logDispatch('fee.prescriptions_sent', $sentEntries);
 
                 $this->resendEntryID = $entry->entryID;
@@ -278,54 +492,7 @@ class Index extends Component
                 return;
             }
 
-            $mail = new MembershipFeePrescriptionMail(
-                memberName: trim(
-                    $member->name.' '.$member->surname
-                ),
-                year: (int) $year->year,
-                pdfContent: $finalPdf,
-                pdfFilename: $filename
-            );
-
-            $rawMessage = null;
-
-            $mail->withSymfonyMessage(
-                function ($message) use (&$rawMessage) {
-                    $rawMessage = $message->toString();
-                }
-            );
-
-            Mail::to($email)->send($mail);
-
-            if ($rawMessage) {
-                try {
-                    app(ImapSentMailService::class)->append(
-                        $rawMessage
-                    );
-                } catch (\Throwable $imapException) {
-
-                    \Log::warning(
-                        'Beitragsvorschreibung wurde versendet, konnte aber nicht im IMAP-Gesendet-Ordner gespeichert werden.',
-                        [
-                            'entryID' => $entry->entryID,
-                            'memberID' => $member->memberID,
-                            'error' => $imapException->getMessage(),
-                        ]
-                    );
-                }
-            }
-
-            MembershipFeePrescription::create([
-                'entryID' => $entry->entryID,
-                'memberID' => $member->memberID,
-                'yearID' => $year->yearID,
-
-                'file_path' => $storagePath,
-                'file_name' => $filename,
-
-                'sent_to' => $email,
-                'sent_at' => now(),
-            ]);
+            $this->sendSinglePrescription($entry->entryID);
 
             $sent++;
             $sentEntries->push($entry);
@@ -756,6 +923,14 @@ class Index extends Component
         $this->defaultAmount = $year?->default_amount !== null
             ? number_format((float) $year->default_amount, 2, ',', '')
             : null;
+
+        $this->selectedEntries = [];
+
+        if ($year) {
+            $this->firstReminderAfterDays = (int) $year->first_reminder_after_days;
+            $this->reminderIntervalDays = (int) $year->reminder_interval_days;
+            $this->maxReminders = (int) $year->max_reminders;
+        }
     }
 
     public function createYear(): void
@@ -813,7 +988,7 @@ class Index extends Component
         );
 
         $this->yearId = $year->yearID;
-        $this->defaultAmount = number_format((float) $year->default_amount, 2, ',', '');
+        $this->updatedYearId();
 
         $this->reset([
             'showCreateYear',
@@ -843,15 +1018,6 @@ class Index extends Component
             'MembershipFeeYear',
             $year->yearID
         );
-
-        $this->firstReminderAfterDays =
-            (int) $year->first_reminder_after_days;
-
-        $this->reminderIntervalDays =
-            (int) $year->reminder_interval_days;
-
-        $this->maxReminders =
-            (int) $year->max_reminders;
 
         session()->flash(
             'success',
@@ -1273,89 +1439,42 @@ class Index extends Component
             : number_format((float) $amount, 2, ',', '.').' €';
     }
 
-    public function render()
+    public function render(MembershipFeeYearStatus $yearStatus)
     {
         $years = MembershipFeeYear::query()
             ->orderByDesc('year')
             ->get();
 
-        $selectedYear = $this->yearId
-            ? MembershipFeeYear::find($this->yearId)
-            : null;
+        $selectedYear = $this->selectedYear();
 
-        $entries = collect();
+        $entries = $this->tab === 'beitraege' ? $this->filteredEntries() : collect();
 
-        if ($selectedYear) {
-            $entries = MembershipFeeEntry::query()
-                ->whereHas('member', fn ($query) => $query->where('active', 1)
-                )
-                ->with([
-                    'member',
-                    'member.emails',
-                    'year',
-                    'prescriptions',
-                ])
-                ->where('yearID', $selectedYear->yearID)
-                ->when(
-                    $this->statusFilter !== 'all',
-                    fn ($query) => $query->where('status', $this->statusFilter)
-                )
-                ->when(
-                    $this->search,
-                    function ($query) {
-                        $query->whereHas('member', function ($query) {
-                            $query
-                                ->where('name', 'like', '%'.$this->search.'%')
-                                ->orWhere('surname', 'like', '%'.$this->search.'%');
-                        });
-                    }
-                )
-                ->when(
-                    $this->emailFilter === 'with_email',
-                    fn ($query) => $query->whereHas('member.emails')
-                )
-                ->when(
-                    $this->emailFilter === 'without_email',
-                    fn ($query) => $query->whereDoesntHave('member.emails')
-                )
-                ->get()
-                ->sortBy(fn ($entry) => ($entry->member?->surname ?? '')
-                    .' '
-                    .($entry->member?->name ?? '')
-                )
-                ->values();
+        $allEntries = $selectedYear ? $yearStatus->entries($selectedYear) : collect();
 
-            if ($this->reminderFilter === 'due') {
-                $entries = $entries
-                    ->filter(fn ($entry) => $entry->isReminderDue())
-                    ->values();
-            }
+        $totals = collect(['open', 'paid', 'exempt'])
+            ->mapWithKeys(fn (string $status) => [$status => [
+                'count' => $allEntries->where('status', $status)->count(),
+                'amount' => $allEntries->where('status', $status)
+                    ->sum(fn ($entry) => (float) ($entry->amount ?? $selectedYear?->default_amount)),
+            ]])
+            ->all();
 
-            if ($this->reminderFilter === 'sent') {
-                $entries = $entries
-                    ->filter(fn ($entry) => $entry->prescriptions
-                        ->where('type', 'reminder')
-                        ->whereNotNull('sent_at')
-                        ->isNotEmpty()
-                    )
-                    ->values();
-            }
-        }
-
-        $paidCount = $entries->where('status', 'paid')->count();
-        $openCount = $entries->where('status', 'open')->count();
-
-        $knownAmountTotal = $entries
-            ->filter(fn ($entry) => $entry->amount !== null)
-            ->sum(fn ($entry) => (float) $entry->amount);
+        $sepaEnabled = $selectedYear
+            && auth()->user()?->hasAnyRole(['admin', 'kassier'])
+            && app(PlanEntitlements::class)->allows(Feature::SepaDirectDebit);
 
         return view('livewire.membership-fees.index', [
             'years' => $years,
             'selectedYear' => $selectedYear,
             'entries' => $entries,
-            'paidCount' => $paidCount,
-            'openCount' => $openCount,
-            'knownAmountTotal' => $knownAmountTotal,
+            'totals' => $totals,
+            'yearStatus' => $selectedYear ? $yearStatus->status($selectedYear, $allEntries) : [],
+            'pendingPrescriptions' => $this->tab === 'versand' ? $yearStatus->pendingPrescriptions($allEntries) : null,
+            'dueReminders' => $this->tab === 'versand' ? $yearStatus->dueReminders($allEntries) : null,
+            'sepaCandidates' => $sepaEnabled && $this->tab === 'versand'
+                ? app(SepaDebitRuns::class)->candidates($selectedYear)->count()
+                : null,
+            'sepaEnabled' => $sepaEnabled,
         ])->layout('layouts.app', [
             'title' => 'Mitgliedsbeiträge | VEMA',
             'heading' => 'Mitgliedsbeiträge',
