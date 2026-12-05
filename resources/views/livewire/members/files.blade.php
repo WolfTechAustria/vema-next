@@ -251,16 +251,17 @@
             @else
                 <div class="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     @foreach($items as $item)
-                        <div wire:key="{{ $item['key'] }}" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+                        <div wire:key="{{ $item['key'] }}" class="flex items-start gap-3 px-3 py-3 hover:bg-slate-50 sm:items-center sm:px-4">
                             @include('livewire.members.partials.file-icon', ['kind' => $item['kind'], 'size' => 'h-8 w-8'])
 
+                            <div class="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                             <button
                                 type="button"
                                 @click="preview = @js(['url' => $item['url'], 'name' => $item['name'], 'kind' => $item['kind'], 'downloadUrl' => $item['downloadUrl']])"
-                                class="min-w-0 flex-1 text-left"
+                                class="block w-full min-w-0 text-left sm:flex-1"
                             >
-                                <div class="flex items-center gap-2">
-                                    <span class="truncate text-sm font-medium text-slate-900">{{ $item['name'] }}</span>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    <span class="max-w-full truncate text-sm font-medium text-slate-900">{{ $item['name'] }}</span>
                                     @if($folder === 'all')
                                         <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ $item['folderLabel'] }}</span>
                                     @endif
@@ -276,7 +277,7 @@
                                 </div>
                             </button>
 
-                            <div class="flex shrink-0 items-center gap-3 text-xs font-medium">
+                            <div class="mt-1.5 flex shrink-0 items-center gap-4 text-xs font-medium sm:mt-0 sm:gap-3">
                                 <a href="{{ $item['downloadUrl'] ?? $item['url'] }}" @if(! $item['downloadUrl']) target="_blank" @endif class="text-slate-600 hover:text-slate-900">
                                     {{ $item['downloadUrl'] ? 'Herunterladen' : 'Öffnen' }}
                                 </a>
@@ -292,6 +293,7 @@
                                         Löschen
                                     </button>
                                 @endif
+                            </div>
                             </div>
                         </div>
                     @endforeach

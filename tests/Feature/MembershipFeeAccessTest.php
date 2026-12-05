@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Members\Files as MemberFiles;
+use App\Livewire\Members\Show;
 use App\Models\Member;
 use App\Models\MembershipFeeEntry;
 use App\Models\MembershipFeePrescription;
@@ -76,4 +77,12 @@ it('lets kassier open fees and see them on the member page', function () {
         ->assertSee('Beitragsvorschreibung 2026')
         ->call('openFolder', 'fees')
         ->assertSet('folder', 'fees');
+});
+
+it('lists fee letters on the member page as compact cards on phones', function () {
+    $this->actingAs(feeUser('kassier'));
+
+    Livewire::test(Show::class, ['member' => $this->member])
+        ->assertSeeHtml('prescription-card-'.$this->prescription->prescriptionID)
+        ->assertSeeHtml('hidden overflow-x-auto sm:block');
 });
