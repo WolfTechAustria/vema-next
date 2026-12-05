@@ -268,17 +268,19 @@
 
 
 
-                <a
-                    href="{{ route('membership-fees.index') }}"
-                    wire:navigate
-                    class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
-                    {{ request()->routeIs('membership-fees.*')
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100' }}"
-                >
-                    <span>€</span>
-                    Mitgliedsbeiträge
-                </a>
+                @if($webUser?->canManageMembershipFees())
+                    <a
+                        href="{{ route('membership-fees.index') }}"
+                        wire:navigate
+                        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                        {{ request()->routeIs('membership-fees.*')
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-700 hover:bg-slate-100' }}"
+                    >
+                        <span>€</span>
+                        Mitgliedsbeiträge
+                    </a>
+                @endif
 
 
                 @if($webUser?->hasAnyRole(['admin', 'kassier']))

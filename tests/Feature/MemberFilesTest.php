@@ -139,6 +139,8 @@ describe('staff', function () {
     });
 
     it('lists fee letters and circulars with attachments as folders', function () {
+        $this->actingAs(User::factory()->admin()->create());
+
         $year = MembershipFeeYear::create(['year' => 2026, 'name' => 'Mitgliedsbeitrag 2026', 'default_amount' => 25, 'active' => true]);
         $entry = MembershipFeeEntry::create(['yearID' => $year->yearID, 'memberID' => $this->member->memberID, 'amount' => 25, 'status' => 'open']);
         MembershipFeePrescription::create([

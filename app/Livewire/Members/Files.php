@@ -84,7 +84,7 @@ class Files extends Component
 
     public function openFolder(string $folder): void
     {
-        abort_unless(array_key_exists($folder, self::FOLDERS), 404);
+        abort_unless(array_key_exists($folder, $this->availableFolders()), 404);
 
         $this->folder = $folder;
         $this->search = '';
@@ -278,6 +278,23 @@ class Files extends Component
      *
      * @return Collection<int, array{key: string, name: string, meta: ?string, date: ?CarbonInterface, size: ?string, kind: string, url: string, downloadUrl: ?string, fileID: ?int, visible: bool, note: ?string}>
      */
+    /**
+     * Ordner, die der angemeldete Benutzer sieht – Beitragsvorschreibungen
+     * nur Admins und Kassiere.
+     *
+     * @return array<string, string>
+     */
+    private function availableFolders(): array
+    {
+        $folders = self::FOLDERS;
+
+        if (! auth()->guard('web')->user()?->canManageMembershipFees()) {
+            unset($folders['fees']);
+        }
+
+        return $folders;
+    }
+
     private function items(string $folder): Collection
     {
         return match ($folder) {
@@ -378,7 +395,10 @@ class Files extends Component
 
     public function render(): View
     {
-        $itemsByFolder = collect(['documents', 'fees', 'circulars'])
+        $folders = $this->availableFolders();
+
+        $itemsByFolder = collect(array_keys($folders))
+            ->reject(fn (string $folder) => $folder === 'all')
             ->mapWithKeys(fn (string $folder) => [$folder => $this->items($folder)->map(fn (array $item) => [
                 ...$item,
                 'folderLabel' => self::FOLDERS[$folder],
@@ -401,6 +421,7 @@ class Files extends Component
         }
 
         return view('livewire.members.files', [
+            'folders' => $folders,
             'items' => $items,
             'folderCounts' => $itemsByFolder->map->count(),
             'categories' => MemberFile::query()

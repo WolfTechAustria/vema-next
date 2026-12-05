@@ -75,7 +75,8 @@ enum DashboardModule: string
         $entitlements = app(PlanEntitlements::class);
 
         return match ($this) {
-            self::MemberStats, self::MemberHistory, self::MembershipFees, self::Birthdays => true,
+            self::MemberStats, self::MemberHistory, self::Birthdays => true,
+            self::MembershipFees => $user->canManageMembershipFees(),
             self::UpcomingEvents => $entitlements->allows(Feature::Events),
             self::UpcomingDuties => $entitlements->allows(Feature::DutyPlan),
             self::CashBook => $user->hasAnyRole(['admin', 'kassier']),

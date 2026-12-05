@@ -242,6 +242,7 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
         ->name('events.attendance');
 
     Route::livewire('/membership-fees', MembershipFeesIndex::class)
+        ->middleware('invoices')
         ->name('membership-fees.index');
 
     Route::livewire('/membership-fees/{year}/lastschrift', MembershipFeesSepaDebit::class)
@@ -257,6 +258,7 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
         ->name('templates.index');
 
     Route::get('/membership-fees/{entry}/prescription', [MembershipFeePrescriptionController::class, 'download'])
+        ->middleware('invoices')
         ->name('membership-fees.prescription');
 
     Route::get('/templates/{template}/preview', [MembershipFeePrescriptionController::class, 'preview'])
@@ -264,18 +266,23 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
         ->name('templates.preview');
 
     Route::get('/membership-fees/{year}/prescriptions', [MembershipFeePrescriptionController::class, 'downloadAll'])
+        ->middleware('invoices')
         ->name('membership-fees.prescriptions.all');
 
     Route::get('/membership-fees/prescriptions/selected', [MembershipFeePrescriptionController::class, 'downloadSelected'])
+        ->middleware('invoices')
         ->name('membership-fees.prescriptions.selected');
 
     Route::get('/membership-fee-prescriptions/{prescription}/pdf', [MembershipFeePrescriptionController::class, 'showStoredPdf'])
+        ->middleware('invoices')
         ->name('membership-fee-prescriptions.pdf');
 
     Route::get('/membership-fees/reminders/selected', [MembershipFeePrescriptionController::class, 'downloadSelectedReminders'])
+        ->middleware('invoices')
         ->name('membership-fees.reminders.selected');
 
     Route::get('/membership-fees/{year}/open-overview', [MembershipFeePrescriptionController::class, 'downloadOpenOverview'])
+        ->middleware('invoices')
         ->name('membership-fees.open-overview');
 
     Route::get('/members/pdf/overview', [MemberController::class, 'downloadOverview'])

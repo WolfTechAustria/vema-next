@@ -812,6 +812,7 @@
 
     <livewire:members.files :member="$member" :key="'member-files-'.$member->memberID" />
 
+    @if(auth()->guard('web')->user()?->canManageMembershipFees())
     <!-- Beitragsvorschreibungen -->
     <div class="grid gap-6 xl:grid-cols-1">
         <div class="mt-8 rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -950,6 +951,7 @@
         </div>
 
     </div>
+    @endif
 
     <!-- Rundschreiben -->
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

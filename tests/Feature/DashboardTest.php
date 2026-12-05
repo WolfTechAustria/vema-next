@@ -41,13 +41,14 @@ test('new users see the built-in default modules in order', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSeeInOrder(['Mitglieder', 'Nächste Termine', 'Nächste Dienste', 'Geburtstage', 'Mitgliedsbeiträge', 'Mitgliederentwicklung']);
+        ->assertSeeInOrder(['Mitglieder', 'Nächste Termine', 'Nächste Dienste', 'Geburtstage', 'Mitgliederentwicklung'])
+        ->assertDontSee('Mitgliedsbeiträge');
 });
 
 test('modules follow the access rules of their pages', function (array $roles, array $expected) {
     $user = dashboardUser($roles);
 
-    $available = collect([DashboardModule::CashBook, DashboardModule::OpenInvoices, DashboardModule::RecentActivity, DashboardModule::HomepagePosts, DashboardModule::Inventory])
+    $available = collect([DashboardModule::CashBook, DashboardModule::OpenInvoices, DashboardModule::RecentActivity, DashboardModule::HomepagePosts, DashboardModule::Inventory, DashboardModule::MembershipFees])
         ->filter(fn (DashboardModule $module) => $module->isAvailableFor($user))
         ->map(fn (DashboardModule $module) => $module->value)
         ->values()
@@ -56,10 +57,10 @@ test('modules follow the access rules of their pages', function (array $roles, a
     expect($available)->toBe($expected);
 })->with([
     'no role' => [[], []],
-    'kassier' => [['kassier'], ['cash_book', 'open_invoices']],
+    'kassier' => [['kassier'], ['cash_book', 'open_invoices', 'membership_fees']],
     'homepage' => [['homepage'], ['homepage_posts']],
     'zeugwart' => [['zeugwart'], ['inventory']],
-    'admin' => [['admin'], ['cash_book', 'open_invoices', 'recent_activity', 'homepage_posts', 'inventory']],
+    'admin' => [['admin'], ['cash_book', 'open_invoices', 'recent_activity', 'homepage_posts', 'inventory', 'membership_fees']],
 ]);
 
 test('a module without access is not shown even if it is in the layout', function () {
@@ -84,8 +85,8 @@ test('moving a module changes only the own layout', function () {
         ->test(Index::class)
         ->call('sortModule', 'birthdays', 0);
 
-    expect(dashboardKeys($user))->toBe(['birthdays', 'member_stats', 'upcoming_events', 'upcoming_duties', 'membership_fees', 'member_history'])
-        ->and(dashboardKeys($otherUser))->toBe(['member_stats', 'upcoming_events', 'upcoming_duties', 'birthdays', 'membership_fees', 'member_history']);
+    expect(dashboardKeys($user))->toBe(['birthdays', 'member_stats', 'upcoming_events', 'upcoming_duties', 'member_history'])
+        ->and(dashboardKeys($otherUser))->toBe(['member_stats', 'upcoming_events', 'upcoming_duties', 'birthdays', 'member_history']);
 });
 
 test('hidden modules can be added again at the end', function () {
@@ -96,7 +97,7 @@ test('hidden modules can be added again at the end', function () {
         ->call('hideModule', 'member_stats')
         ->call('showModule', 'member_stats');
 
-    expect(dashboardKeys($user))->toBe(['upcoming_events', 'upcoming_duties', 'birthdays', 'membership_fees', 'member_history', 'member_stats']);
+    expect(dashboardKeys($user))->toBe(['upcoming_events', 'upcoming_duties', 'birthdays', 'member_history', 'member_stats']);
 });
 
 test('a module without access cannot be added', function () {
@@ -130,7 +131,7 @@ test('admins can make their layout the club default', function () {
         ->call('hideModule', 'upcoming_duties')
         ->call('saveAsClubDefault');
 
-    expect(dashboardKeys(User::factory()->create()))->toBe(['member_history', 'member_stats', 'upcoming_events', 'birthdays', 'membership_fees'])
+    expect(dashboardKeys(User::factory()->create()))->toBe(['member_history', 'member_stats', 'upcoming_events', 'birthdays'])
         ->and(loggedChanges('settings.dashboard_default_updated')['Module']['new'])
         ->toBe('Mitgliederentwicklung, Mitglieder, Nächste Termine, Geburtstage, Mitgliedsbeiträge');
 });
