@@ -53,8 +53,8 @@ Welche Menüpunkte Sie sehen, hängt von Ihrer Rolle ab:
 
 | Rolle | Darf … |
 |---|---|
-| **Mitarbeiter** (ohne Zusatzrolle) | Dashboard, Mitglieder (inkl. Online-Anmeldungen freigeben), Termine, Dienstplan, Mitgliedsbeiträge und Kommunikation nutzen |
-| **Kassier** | zusätzlich **Kassabuch** und **Rechnungen** |
+| **Mitarbeiter** (ohne Zusatzrolle) | Dashboard, Mitglieder (inkl. Online-Anmeldungen freigeben), Termine, Dienstplan und Kommunikation nutzen |
+| **Kassier** | zusätzlich **Mitgliedsbeiträge** (auch Beitragsschreiben beim Mitglied), **Kassabuch** und **Rechnungen** |
 | **Homepage** | zusätzlich **Homepage** (Beiträge, Seiten, Gestaltung) |
 | **Zeugwart** | zusätzlich **Material** (Inventar, Ausgabe an Mitglieder, Prüftermine) |
 | **Anwesenheit** | zusätzlich **Anwesenheit** bei Terminen erfassen und auswerten (z. B. Kapellmeister oder Schriftführer) |
@@ -642,6 +642,8 @@ In der Liste der Kalender sehen Sie, wie viele Termine übernommen wurden, ob Zu
 ### 8.1 Überblick
 
 ![Mitgliedsbeiträge](bilder/16-mitgliedsbeitraege.png)
+
+Die Mitgliedsbeiträge sehen nur **Admins** und **Kassiere** – auch die Beitragsschreiben beim Mitglied und die Dashboard-Kachel.
 
 Oben rechts wählen Sie das **Beitragsjahr** und legen mit **+ Neues Beitragsjahr** ein weiteres an.
 

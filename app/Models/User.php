@@ -91,6 +91,15 @@ class User extends Authenticatable
         }
     }
 
+    /**
+     * Mitgliedsbeiträge (Liste, Versand, Vorschreibungen beim Mitglied)
+     * sind Admins und Kassieren vorbehalten.
+     */
+    public function canManageMembershipFees(): bool
+    {
+        return $this->hasAnyRole(['admin', 'kassier']);
+    }
+
     public function member()
     {
         return $this->belongsTo(

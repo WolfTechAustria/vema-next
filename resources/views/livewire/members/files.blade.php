@@ -53,7 +53,7 @@
             <input
                 type="search"
                 wire:model.live.debounce.300ms="search"
-                placeholder="In {{ \App\Livewire\Members\Files::FOLDERS[$folder] }} suchen …"
+                placeholder="In {{ $folders[$folder] ?? 'Alle' }} suchen …"
                 class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm sm:w-56"
             >
 
@@ -85,7 +85,7 @@
 
         {{-- Ordner --}}
         <nav class="flex gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 p-3 md:flex-col md:border-b-0 md:border-r">
-            @foreach(\App\Livewire\Members\Files::FOLDERS as $folderKey => $folderLabel)
+            @foreach($folders as $folderKey => $folderLabel)
                 <button
                     type="button"
                     wire:click="openFolder('{{ $folderKey }}')"
