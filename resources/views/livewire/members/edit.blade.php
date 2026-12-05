@@ -14,7 +14,7 @@
         <a
             href="{{ route('members.show', $member) }}"
             wire:navigate
-            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            class="hidden rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm sm:block font-medium text-slate-700 hover:bg-slate-50"
         >
             Abbrechen
         </a>
@@ -24,13 +24,13 @@
 
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
 
-            <div class="border-b border-slate-200 px-6 py-4">
+            <div class="border-b border-slate-200 px-4 py-4 sm:px-6">
                 <h3 class="font-semibold text-slate-900">
                     Stammdaten
                 </h3>
             </div>
 
-            <div class="grid gap-6 p-6 sm:grid-cols-2">
+            <div class="grid gap-6 p-4 sm:p-6 sm:grid-cols-2">
 
                 <div>
                     <label class="mb-1 block text-sm font-medium text-slate-700">
@@ -95,13 +95,13 @@
 
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
 
-            <div class="border-b border-slate-200 px-6 py-4">
+            <div class="border-b border-slate-200 px-4 py-4 sm:px-6">
                 <h3 class="font-semibold text-slate-900">
                     Adresse
                 </h3>
             </div>
 
-            <div class="grid gap-6 p-6 sm:grid-cols-3">
+            <div class="grid gap-6 p-4 sm:p-6 sm:grid-cols-3">
 
                 <div class="sm:col-span-2">
                     <label class="mb-1 block text-sm font-medium text-slate-700">
@@ -140,13 +140,13 @@
 
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
 
-            <div class="border-b border-slate-200 px-6 py-4">
+            <div class="border-b border-slate-200 px-4 py-4 sm:px-6">
                 <h3 class="font-semibold text-slate-900">
                     Vereinsdaten
                 </h3>
             </div>
 
-            <div class="space-y-5 p-6">
+            <div class="space-y-5 p-4 sm:p-6">
 
                 <label class="flex items-center gap-3">
                     <input
@@ -182,13 +182,13 @@
         @feature('duty_plan')
             <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
 
-                <div class="border-b border-slate-200 px-6 py-4">
+                <div class="border-b border-slate-200 px-4 py-4 sm:px-6">
                     <h3 class="font-semibold text-slate-900">
                         Fähigkeiten
                     </h3>
                 </div>
 
-                <div class="p-6">
+                <div class="p-4 sm:p-6">
 
                     @if($skills->isEmpty())
                         <p class="text-sm text-slate-500">
@@ -223,7 +223,7 @@
 
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
 
-            <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
 
                 <div>
                     <h3 class="font-semibold text-slate-900">
@@ -238,14 +238,14 @@
                 <button
                     type="button"
                     wire:click="addEmail"
-                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                 >
                     + E-Mail
                 </button>
 
             </div>
 
-            <div class="space-y-4 p-6">
+            <div class="space-y-4 p-4 sm:p-6">
 
                 @forelse($emails as $index => $email)
 
@@ -295,7 +295,7 @@
 
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
 
-            <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
 
                 <div>
                     <h3 class="font-semibold text-slate-900">
@@ -310,20 +310,20 @@
                 <button
                     type="button"
                     wire:click="addPhone"
-                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                 >
                     + Telefonnummer
                 </button>
 
             </div>
 
-            <div class="space-y-4 p-6">
+            <div class="space-y-4 p-4 sm:p-6">
 
                 @forelse($phones as $index => $phone)
 
                     <div
                         wire:key="phone-{{ $phone['id'] ?? 'new-'.$index }}"
-                        class="grid gap-3 sm:grid-cols-[180px_1fr_auto]"
+                        class="grid grid-cols-[1fr_auto] gap-3 sm:grid-cols-[180px_1fr_auto]"
                     >
 
                         <div>
@@ -343,10 +343,10 @@
 
                         </div>
 
-                        <div>
+                        <div class="order-3 col-span-2 sm:order-none sm:col-span-1">
 
                             <input
-                                type="text"
+                                type="tel"
                                 wire:model="phones.{{ $index }}.phoneNumber"
                                 placeholder="+43 ..."
                                 class="w-full rounded-lg border border-slate-300 px-3 py-2"
@@ -363,7 +363,7 @@
                         <button
                             type="button"
                             wire:click="removePhone({{ $index }})"
-                            class="rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                            class="order-2 rounded-lg px-3 py-2 sm:order-none text-sm font-medium text-red-600 hover:bg-red-50"
                         >
                             Entfernen
                         </button>
@@ -383,7 +383,7 @@
         </section>
 
 
-        <div class="flex justify-end gap-3">
+        <div class="sticky bottom-0 z-10 -mx-3 flex justify-end gap-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
 
             <a
                 href="{{ route('members.show', $member) }}"
