@@ -404,6 +404,8 @@ Der typische Ablauf in fünf Schritten:
 4. **Termine erzeugen** – VEMA legt alle Einzeltermine im Zeitraum an.
 5. **Automatisch einteilen** – oder die Helfer manuell auswählen.
 
+Beim Öffnen zeigt VEMA den **laufenden Dienstplan**. Läuft gerade keiner, erscheint der nächste kommende Plan, sonst der zuletzt beendete. Andere Pläne wählen Sie oben in der Auswahl.
+
 **Statusleiste:** Oben auf der Seite zeigt VEMA diese fünf Schritte mit ihrem Stand, z. B. „3 aktiv“ bei den Helfern oder „40 von 52 vollständig · 14 Plätze offen“ bei der Einteilung. Erledigte Schritte haben einen Haken, der nächste offene Schritt ist dunkel hervorgehoben. Ein Klick auf einen Schritt bringt Sie direkt dorthin.
 
 Darunter ist die Seite in drei Bereiche (Reiter) gegliedert:

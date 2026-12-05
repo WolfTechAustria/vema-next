@@ -65,6 +65,19 @@ describe('page layout', function () {
             ->assertDontSee('Dezemberdienst');
     });
 
+    it('preselects the running plan instead of the newest one', function () {
+        $next = DutyPlan::create(['name' => 'Sommer', 'date_from' => '2027-05-01', 'date_to' => '2027-09-30']);
+
+        Livewire::test(DutyPlanIndex::class)->assertSet('planId', $this->plan->planID);
+        Livewire::test(Volunteers::class)->assertSet('planId', $this->plan->planID);
+
+        $this->travelTo('2027-02-15 10:00:00');
+        expect(DutyPlan::defaultPlan()->planID)->toBe($next->planID);
+
+        $this->travelTo('2027-12-01 10:00:00');
+        expect(DutyPlan::defaultPlan()->planID)->toBe($next->planID);
+    });
+
     it('moves plan settings into their own tab', function () {
         Livewire::withQueryParams(['tab' => 'einstellungen'])
             ->test(DutyPlanIndex::class)
