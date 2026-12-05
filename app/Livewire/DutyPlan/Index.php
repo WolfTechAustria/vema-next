@@ -15,12 +15,15 @@ use App\Models\Member;
 use App\Services\ActivityLogger;
 use App\Services\DutyPlanAssignmentService;
 use App\Services\DutyPlanGeneratorService;
+use App\Services\DutyPlanSetup;
 use App\Services\DutySwaps;
 use App\Services\PdfLetterheadService;
 use App\Services\PushNotifier;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -28,6 +31,7 @@ class Index extends Component
 {
     public ?int $deletePlanId = null;
 
+    #[Url(as: 'plan')]
     public ?int $planId = null;
 
     public string $planName = '';
@@ -63,6 +67,135 @@ class Index extends Component
      */
     public array $reassignChanges = [];
 
+    /**
+     * einteilung | helfer | einstellungen
+     */
+    #[Url]
+    public string $tab = 'einteilung';
+
+    /**
+     * liste | kalender
+     */
+    #[Url(as: 'ansicht')]
+    public string $display = 'liste';
+
+    /**
+     * Angezeigter Monat der Einteilung (Y-m).
+     */
+    #[Url]
+    public string $month = '';
+
+    public bool $onlyOpen = false;
+
+    public string $filterRole = 'all';
+
+    public string $filterHelper = '';
+
+    /**
+     * Termin, dessen Helferplätze in der Liste gerade bearbeitet werden.
+     */
+    public ?int $editingEventId = null;
+
+    /**
+     * Tag, der im Kalender gerade bearbeitet wird (Y-m-d).
+     */
+    public ?string $editingDate = null;
+
+    public bool $showWizard = false;
+
+    #[On('duty-plan-ready')]
+    public function planReady(?int $planId = null): void
+    {
+        $this->showWizard = false;
+
+        if ($planId && DutyPlan::query()->whereKey($planId)->exists()) {
+            $this->selectPlan($planId);
+            $this->tab = 'einteilung';
+        }
+    }
+
+    public function openWizard(): void
+    {
+        $this->showWizard = true;
+    }
+
+    public function setTab(string $tab): void
+    {
+        $this->tab = in_array($tab, ['einteilung', 'helfer', 'einstellungen'], true) ? $tab : 'einteilung';
+    }
+
+    public function setDisplay(string $display): void
+    {
+        $this->display = $display === 'kalender' ? 'kalender' : 'liste';
+        $this->editingEventId = null;
+        $this->editingDate = null;
+    }
+
+    public function shiftMonth(int $offset): void
+    {
+        $this->month = $this->monthStart()->addMonthsNoOverflow($offset)->format('Y-m');
+        $this->editingEventId = null;
+        $this->editingDate = null;
+    }
+
+    public function editEvent(?int $eventId): void
+    {
+        $this->editingEventId = $this->editingEventId === $eventId ? null : $eventId;
+    }
+
+    public function editDate(?string $date): void
+    {
+        $this->editingDate = $this->editingDate === $date ? null : $date;
+    }
+
+    /**
+     * Erster Tag des angezeigten Monats; ohne Auswahl der aktuelle Monat,
+     * begrenzt auf den Zeitraum des Plans.
+     */
+    public function monthStart(): Carbon
+    {
+        if (preg_match('/^\d{4}-\d{2}$/', $this->month)) {
+            return Carbon::createFromFormat('Y-m-d', $this->month.'-01')->startOfDay();
+        }
+
+        $today = Carbon::parse(today()->toDateString());
+
+        if ($this->dateFrom && $today->lt(Carbon::parse($this->dateFrom))) {
+            return Carbon::parse($this->dateFrom)->startOfMonth();
+        }
+
+        if ($this->dateTo && $today->gt(Carbon::parse($this->dateTo))) {
+            return Carbon::parse($this->dateTo)->startOfMonth();
+        }
+
+        return $today->copy()->startOfMonth();
+    }
+
+    public function canShiftMonth(int $offset): bool
+    {
+        if (! $this->dateFrom || ! $this->dateTo) {
+            return false;
+        }
+
+        $target = $this->monthStart()->addMonthsNoOverflow($offset);
+
+        return $offset < 0
+            ? $target->endOfMonth()->gte(Carbon::parse($this->dateFrom))
+            : $target->lte(Carbon::parse($this->dateTo));
+    }
+
+    /**
+     * @return list<array{key: string, label: string, detail: string, done: bool}>
+     */
+    public function getSetupStatusProperty(): array
+    {
+        $plan = $this->planId ? DutyPlan::find($this->planId) : null;
+
+        return $plan && $this->dateFrom && $this->dateTo
+            ? app(DutyPlanSetup::class)->status($plan, $this->dateFrom, $this->dateTo)
+            : [];
+    }
+
     #[On('duty-plan-roles-updated')]
     public function refreshAfterRolesUpdated(): void
     {
@@ -73,12 +206,15 @@ class Index extends Component
 
     public function mount(): void
     {
-        $plan = DutyPlan::query()
-            ->orderByDesc('date_from')
-            ->first();
+        $plan = ($this->planId ? DutyPlan::find($this->planId) : null)
+            ?? DutyPlan::query()
+                ->orderByDesc('date_from')
+                ->first();
 
         if ($plan) {
+            $month = $this->month;
             $this->selectPlan($plan->planID);
+            $this->month = $month;
 
             return;
         }
@@ -107,6 +243,12 @@ class Index extends Component
             (bool) $plan->exclude_holidays;
 
         $this->pdfNote = $plan->pdf_note ?? '';
+
+        $this->month = '';
+        $this->editingEventId = null;
+        $this->editingDate = null;
+        $this->filterHelper = '';
+        $this->filterRole = 'all';
 
         $this->resetValidation();
     }
@@ -138,35 +280,12 @@ class Index extends Component
 
         $sourcePlanId = $this->copyFromCurrentPlan ? $this->planId : null;
 
-        $plan = DutyPlan::create([
-            'name' => $validated['planName'],
-
-            'date_from' => $validated['dateFrom'],
-            'date_to' => $validated['dateTo'],
-
-            'exclude_holidays' => $validated['excludeHolidays'],
-        ]);
-
-        $description = 'Dienstplan '.$plan->activityName().' wurde angelegt.';
-
-        if ($sourcePlanId) {
-            $source = DutyPlan::find($sourcePlanId);
-
-            if ($source) {
-                $copied = $this->copyRolesAndVolunteers($source, $plan);
-
-                $description .= ' Von '.$source->activityName().' übernommen: '
-                    .$copied['roles'].' Dienstbezeichnungen, '
-                    .$copied['volunteers'].' Helfer.';
-            }
-        }
-
-        ActivityLogger::log(
-            'duty.plan_created',
-            $description,
-            'DutyPlan',
-            $plan->planID,
-            ActivityLogger::created($plan->fresh()->activitySnapshot(), DutyPlan::ACTIVITY_LABELS)
+        $plan = app(DutyPlanSetup::class)->create(
+            $validated['planName'],
+            $validated['dateFrom'],
+            $validated['dateTo'],
+            $validated['excludeHolidays'],
+            $sourcePlanId ? DutyPlan::find($sourcePlanId) : null
         );
 
         $this->selectPlan($plan->planID);
@@ -178,48 +297,6 @@ class Index extends Component
             'Dienstplan wurde angelegt.'
             .($sourcePlanId ? ' Dienstbezeichnungen und Helferliste wurden vom vorherigen Plan übernommen.' : '')
         );
-    }
-
-    /**
-     * Kopiert Dienstbezeichnungen und Helferliste (Mitglieder + externe
-     * Helfer) eines bestehenden Plans in einen neuen/anderen Plan. Termine
-     * und bereits erfolgte Einteilungen werden bewusst NICHT übernommen.
-     *
-     * @return array{roles: int, volunteers: int} Anzahl der übernommenen Einträge
-     */
-    protected function copyRolesAndVolunteers(DutyPlan $source, DutyPlan $target): array
-    {
-        $copied = ['roles' => 0, 'volunteers' => 0];
-
-        foreach ($source->roles as $role) {
-            $target->roles()->create(
-                collect($role->toArray())
-                    ->except(['roleID', 'planID', 'created_at', 'updated_at'])
-                    ->all()
-            );
-
-            $copied['roles']++;
-        }
-
-        foreach (DutyPlanVolunteer::where('planID', $source->planID)->get() as $volunteer) {
-            $copy = DutyPlanVolunteer::firstOrCreate(
-                [
-                    'planID' => $target->planID,
-                    'memberID' => $volunteer->memberID,
-                    'externalContactID' => $volunteer->externalContactID,
-                ],
-                [
-                    'active' => $volunteer->active,
-                    'weekday_mask' => $volunteer->weekday_mask,
-                ]
-            );
-
-            if ($copy->wasRecentlyCreated) {
-                $copied['volunteers']++;
-            }
-        }
-
-        return $copied;
     }
 
     public function savePlan(): void
@@ -302,7 +379,7 @@ class Index extends Component
             'pdf_note' => $source->pdf_note,
         ]);
 
-        $copied = $this->copyRolesAndVolunteers($source, $copy);
+        $copied = app(DutyPlanSetup::class)->copyRolesAndVolunteers($source, $copy);
 
         ActivityLogger::log(
             'duty.plan_duplicated',
@@ -668,6 +745,12 @@ class Index extends Component
             return collect();
         }
 
+        $monthStart = $this->monthStart();
+        $from = max($this->dateFrom, $monthStart->toDateString());
+        $to = min($this->dateTo, $monthStart->copy()->endOfMonth()->toDateString());
+
+        $helper = DutyPlanVolunteer::parseVolunteerKey($this->filterHelper);
+
         return DutyPlanEvent::query()
             ->with([
                 'role.requiredGroup',
@@ -676,15 +759,58 @@ class Index extends Component
                 'assignments.externalContact',
             ])
             ->where('tb_dutyplan_events.planID', $this->planId)
-            ->whereBetween('tb_dutyplan_events.duty_date', [
-                $this->dateFrom,
-                $this->dateTo,
-            ])
+            ->whereBetween('tb_dutyplan_events.duty_date', [$from, $to])
+            ->when($this->filterRole !== 'all', fn ($query) => $query->where('tb_dutyplan_events.roleID', (int) $this->filterRole))
+            ->when($helper, fn ($query) => $query->whereHas('assignments', fn ($q) => $q->where(
+                $helper['type'] === 'member' ? 'memberID' : 'externalContactID',
+                $helper['id']
+            )))
             ->join('tb_dutyplan_roles', 'tb_dutyplan_roles.roleID', '=', 'tb_dutyplan_events.roleID')
             ->orderBy('tb_dutyplan_events.duty_date')
             ->orderBy('tb_dutyplan_roles.sort_order')
             ->select('tb_dutyplan_events.*')
-            ->get();
+            ->withCount('assignments')
+            ->get()
+            ->when($this->onlyOpen, fn ($events) => $events
+                ->filter(fn (DutyPlanEvent $event) => $event->assignments_count < $event->required_helpers)
+                ->values());
+    }
+
+    /**
+     * Monatsraster für die Kalenderansicht: Wochen mit je 7 Tagen (Mo–So),
+     * Termine nach Datum gruppiert.
+     *
+     * @return list<list<array{date: Carbon, inMonth: bool, inPlan: bool, events: Collection}>>
+     */
+    public function calendarWeeks(): array
+    {
+        $monthStart = $this->monthStart();
+        $eventsByDate = $this->events->groupBy(fn (DutyPlanEvent $event) => $event->duty_date->toDateString());
+
+        $day = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+        $end = $monthStart->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
+        $weeks = [];
+
+        while ($day->lte($end)) {
+            $week = [];
+
+            for ($i = 0; $i < 7; $i++) {
+                $date = $day->toDateString();
+
+                $week[] = [
+                    'date' => $day->copy(),
+                    'inMonth' => $day->month === $monthStart->month,
+                    'inPlan' => $date >= $this->dateFrom && $date <= $this->dateTo,
+                    'events' => $eventsByDate->get($date, collect()),
+                ];
+
+                $day->addDay();
+            }
+
+            $weeks[] = $week;
+        }
+
+        return $weeks;
     }
 
     public function getExportableRolesProperty()
