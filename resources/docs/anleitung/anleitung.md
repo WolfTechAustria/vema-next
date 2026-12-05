@@ -461,7 +461,17 @@ Unter **Abwesenheiten** tragen Sie Urlaube oder sonstige Verhinderungen ein: **H
 - Niemand wird am selben Tag für zwei Dienste eingeteilt.
 - Wer bisher weniger Dienste hatte oder länger keinen Dienst hatte, kommt zuerst dran. Dienste an kurz aufeinanderfolgenden Tagen (innerhalb von 4 Tagen) werden vermieden, ebenso immer dieselben Teams.
 
-> **Achtung:** „Automatisch einteilen“ **ersetzt alle bestehenden Einteilungen** im gewählten Zeitraum. Wenn Sie nur einzelne Termine ändern möchten, tun Sie das manuell.
+**Einteilung während des Zeitraums anpassen:** Ist der Zeitraum bereits eingeteilt, fragt VEMA nach einem Klick auf **Automatisch einteilen**, wie vorgegangen werden soll. Das ist z. B. nötig, wenn ein Helfer mitten in der Saison ausfällt (Abwesenheit eingetragen, aus der Helferliste genommen oder Wochentage geändert) oder ein neuer Helfer dazukommt.
+
+- **Ab Datum anpassen** (empfohlen): Sie wählen den Tag, ab dem angepasst wird (vorgeschlagen ist morgen). Alle Dienste **davor bleiben unverändert**. Ab diesem Tag
+  - werden Einteilungen ersetzt, die nicht mehr gültig sind: Helfer inaktiv oder nicht mehr in der Helferliste, abwesend, an diesem Wochentag nicht verfügbar oder ohne die nötige Fähigkeit,
+  - werden freie Plätze besetzt,
+  - werden nur so viele Dienste verschoben, bis jeder Helfer höchstens einen Dienst mehr oder weniger hat als die anderen (gezählt über den ganzen Zeitraum). Alle übrigen Dienste bleiben, wie sie sind.
+
+  Dienste mit einer offenen Tauschanfrage werden dabei nicht verschoben. Fällt so ein Dienst weg, weil der Helfer nicht mehr kann, wird die Anfrage als *Hinfällig* beendet. Jeder betroffene Helfer bekommt **eine E-Mail** mit seinen neuen und weggefallenen Diensten. Anschließend zeigt VEMA die Liste aller Änderungen an.
+- **Komplett neu einteilen:** **Ersetzt alle bestehenden Einteilungen** im gewählten Zeitraum, auch bereits vergangene Dienste. Dabei werden keine E-Mails verschickt.
+
+Wenn Sie nur einzelne Termine ändern möchten, tun Sie das manuell.
 
 **Manuell einteilen:** In der Tabelle **Diensttermine** wählen Sie pro Termin bei **Helfer 1, Helfer 2 …** eine Person aus. Es werden nur passende und verfügbare Helfer angeboten. Der **Status** zeigt *Vollständig*, *Teilweise* oder *Offen*.
 

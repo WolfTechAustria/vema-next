@@ -48,6 +48,21 @@ class Index extends Component
 
     public string $pdfNote = '';
 
+    /**
+     * Auswahl „ab Datum anpassen“ / „komplett neu“, wenn der Zeitraum schon
+     * eingeteilt ist.
+     */
+    public bool $showAssignChoice = false;
+
+    public string $reassignFrom = '';
+
+    /**
+     * Änderungen der letzten Anpassung zur Anzeige.
+     *
+     * @var list<array{date: string, duty_name: string, removed: ?string, added: ?string}>
+     */
+    public array $reassignChanges = [];
+
     #[On('duty-plan-roles-updated')]
     public function refreshAfterRolesUpdated(): void
     {
@@ -715,9 +730,114 @@ class Index extends Component
             .'" fehlt.';
     }
 
+    /**
+     * Ist der Zeitraum schon eingeteilt, wird zuerst gefragt, ob nur ab einem
+     * Tag angepasst oder komplett neu eingeteilt werden soll.
+     */
+    public function startAutoAssign(DutyPlanAssignmentService $service): void
+    {
+        $this->validate([
+            'dateFrom' => ['required', 'date'],
+            'dateTo' => ['required', 'date', 'after_or_equal:dateFrom'],
+        ]);
+
+        $hasAssignments = $this->planId && DutyPlanAssignment::query()
+            ->whereHas('event', fn ($query) => $query
+                ->where('planID', $this->planId)
+                ->whereBetween('duty_date', [$this->dateFrom, $this->dateTo]))
+            ->exists();
+
+        if (! $hasAssignments) {
+            $this->autoAssign($service);
+
+            return;
+        }
+
+        $tomorrow = today()->addDay()->toDateString();
+        $this->reassignFrom = min(max($tomorrow, $this->dateFrom), $this->dateTo);
+        $this->showAssignChoice = true;
+    }
+
+    public function cancelAssignChoice(): void
+    {
+        $this->showAssignChoice = false;
+        $this->resetErrorBag('reassignFrom');
+    }
+
+    /**
+     * Passt die Einteilung ab einem Tag minimal an; frühere Dienste bleiben.
+     */
+    public function partialAutoAssign(DutyPlanAssignmentService $service): void
+    {
+        $this->validate([
+            'dateFrom' => ['required', 'date'],
+            'dateTo' => ['required', 'date', 'after_or_equal:dateFrom'],
+            'reassignFrom' => ['required', 'date', 'after_or_equal:dateFrom', 'before_or_equal:dateTo'],
+        ], [
+            'reassignFrom.required' => 'Bitte wähle den Tag, ab dem angepasst werden soll.',
+            'reassignFrom.after_or_equal' => 'Der Tag muss im gewählten Zeitraum liegen.',
+            'reassignFrom.before_or_equal' => 'Der Tag muss im gewählten Zeitraum liegen.',
+        ]);
+
+        $plan = DutyPlan::find($this->planId);
+
+        if (! $plan) {
+            $this->addError('planId', 'Bitte zuerst einen Dienstplan auswählen.');
+
+            return;
+        }
+
+        $result = $service->reassignFrom($plan->planID, $this->dateFrom, $this->dateTo, $this->reassignFrom);
+        $notified = $service->notifyAffectedHelpers($plan, $result['changes']);
+
+        $changes = collect($result['changes']);
+        $replaced = $changes->where('reason', 'invalid')->count();
+        $moved = $changes->where('reason', 'balance')->count();
+        $changedDuties = $changes->pluck('eventID')->unique()->count();
+        $fixedFrom = Carbon::parse($this->reassignFrom)->format('d.m.Y');
+
+        ActivityLogger::log(
+            'duty.partial_reassigned',
+            'Dienstplan '.$plan->activityName().' ab '.$fixedFrom.' angepasst: '
+                .$replaced.' Einteilungen entfernt, '
+                .$result['assigned'].' Plätze neu besetzt, '
+                .$moved.' Dienste zum Ausgleich verschoben, '
+                .$result['unfilled'].' Plätze nicht besetzt, '
+                .$notified.' Helfer informiert.',
+            'DutyPlan',
+            $plan->planID
+        );
+
+        $this->reassignChanges = $changes
+            ->map(fn (array $change) => [
+                'date' => $change['date'],
+                'duty_name' => $change['duty_name'],
+                'removed' => $change['removed'] ? ($result['names'][$change['removed']] ?? 'Unbekannt') : null,
+                'added' => $change['added'] ? ($result['names'][$change['added']] ?? 'Unbekannt') : null,
+            ])
+            ->sortBy('date')
+            ->values()
+            ->all();
+
+        $this->showAssignChoice = false;
+
+        session()->flash(
+            'success',
+            $changedDuties === 0
+                ? 'Ab '.$fixedFrom.' war keine Anpassung nötig – die Einteilung ist gültig und fair verteilt.'
+                : $changedDuties.' Dienste ab '.$fixedFrom.' geändert, '.$notified.' Helfer per E-Mail informiert.'
+                    .($result['unfilled'] > 0 ? ' '.$result['unfilled'].' Plätze konnten nicht besetzt werden.' : '')
+        );
+
+        $this->flashGroupViolations($result['group_violations']);
+    }
+
     public function autoAssign(
         DutyPlanAssignmentService $service
     ): void {
+        $this->showAssignChoice = false;
+        $this->reassignChanges = [];
+
         $this->validate([
             'dateFrom' => ['required', 'date'],
             'dateTo' => ['required', 'date', 'after_or_equal:dateFrom'],
@@ -761,16 +881,26 @@ class Index extends Component
             )
         );
 
-        if (! empty($result['group_violations'])) {
-            $lines = collect($result['group_violations'])
-                ->map(fn ($v) => Carbon::parse($v['date'])->format('d.m.Y').' ('.$v['duty_name'].'): kein Helfer aus "'.$v['group'].'" verfügbar')
-                ->implode('; ');
+        $this->flashGroupViolations($result['group_violations']);
+    }
 
-            session()->flash(
-                'warning',
-                'Pflichtgruppen-Anforderung nicht erfüllt bei: '.$lines
-            );
+    /**
+     * @param  list<array{date: string, duty_name: string, group: ?string}>  $violations
+     */
+    private function flashGroupViolations(array $violations): void
+    {
+        if ($violations === []) {
+            return;
         }
+
+        $lines = collect($violations)
+            ->map(fn ($v) => Carbon::parse($v['date'])->format('d.m.Y').' ('.$v['duty_name'].'): kein Helfer aus "'.$v['group'].'" verfügbar')
+            ->implode('; ');
+
+        session()->flash(
+            'warning',
+            'Pflichtgruppen-Anforderung nicht erfüllt bei: '.$lines
+        );
     }
 
     public function weekdayName(int $weekday): string
