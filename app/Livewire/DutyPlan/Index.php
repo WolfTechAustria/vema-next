@@ -207,9 +207,7 @@ class Index extends Component
     public function mount(): void
     {
         $plan = ($this->planId ? DutyPlan::find($this->planId) : null)
-            ?? DutyPlan::query()
-                ->orderByDesc('date_from')
-                ->first();
+            ?? DutyPlan::defaultPlan();
 
         if ($plan) {
             $month = $this->month;
@@ -415,9 +413,7 @@ class Index extends Component
             $plan->planID
         );
 
-        $nextPlan = DutyPlan::query()
-            ->orderByDesc('date_from')
-            ->first();
+        $nextPlan = DutyPlan::defaultPlan();
 
         if ($nextPlan) {
             $this->selectPlan($nextPlan->planID);

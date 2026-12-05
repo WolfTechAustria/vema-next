@@ -29,11 +29,7 @@ class Volunteers extends Component
             return;
         }
 
-        $plan = DutyPlan::query()
-            ->orderByDesc('date_from')
-            ->first();
-
-        $this->planId = $plan?->planID;
+        $this->planId = DutyPlan::defaultPlan()?->planID;
     }
 
     public function selectPlan(int $planId): void
