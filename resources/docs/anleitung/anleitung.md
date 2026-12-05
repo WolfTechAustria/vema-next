@@ -643,25 +643,43 @@ In der Liste der Kalender sehen Sie, wie viele Termine übernommen wurden, ob Zu
 
 ![Mitgliedsbeiträge](bilder/16-mitgliedsbeitraege.png)
 
-Die Seite zeigt alle Beiträge des gewählten **Beitragsjahres**. Oben filtern Sie nach **Status** (Alle, Offen, Bezahlt, Befreit) oder suchen nach einem Mitglied.
+Oben rechts wählen Sie das **Beitragsjahr** und legen mit **+ Neues Beitragsjahr** ein weiteres an.
 
-Die Tabelle enthält pro Mitglied:
+**Statusleiste:** Darunter zeigt VEMA den Stand des Jahres in fünf Schritten:
+
+1. **Beitragsjahr** – Standardbetrag und Fälligkeit
+2. **Vorschreibungen** – z. B. „80 von 95 versendet“
+3. **Erinnerungen** – wie viele gerade fällig sind
+4. **Zahlungen** – z. B. „60 von 95 bezahlt · 1.050,00 € offen“
+5. **Abschluss** – ob das Jahr schon abgeschlossen ist
+
+Erledigte Schritte haben einen Haken, der nächste offene Schritt ist dunkel hervorgehoben. Ein Klick führt direkt dorthin – bei den Zahlungen zur Liste der offenen Beiträge. Am Smartphone ist die Statusleiste eine schmale Zeile zum Wischen.
+
+Die Seite hat drei Reiter:
+
+- **Beiträge:** die Liste mit Suche, Filtern und dem Abhaken von Zahlungen (Kapitel 8.6)
+- **Versand & Erinnerungen:** Vorschreibungen und Erinnerungen mit wenigen Klicks versenden (Kapitel 8.4 und 8.5)
+- **Einstellungen:** Standardbetrag, Erinnerungsregeln und Jahresabschluss (Kapitel 8.3 und 8.7)
+
+**Reiter „Beiträge“:** Oben stehen drei Kacheln **Offen**, **Bezahlt** und **Befreit** mit Anzahl und Eurosumme – ein Klick filtert die Liste danach. Darunter folgen die Suche nach einem Mitglied und die Filter **Status**, **Versand** (*Ohne Vorschreibung*, *Erinnerung fällig*, *Bereits erinnert*) und **E-Mail** (*Mit E-Mail*, *Ohne E-Mail*). Suche und Filter bleiben beim Scrollen oben stehen. Am Smartphone sind die Filter hinter **Filter** zugeklappt.
+
+Die Liste zeigt pro Mitglied:
 
 | Spalte | Bedeutung |
 |---|---|
+| **Häkchen** | Auswahl für Sammelaktionen; das Häkchen im Tabellenkopf wählt alle angezeigten Beiträge |
 | **Betrag** | direkt änderbar (z. B. für ermäßigte Beiträge) |
-| **Status** | *Offen*, *Bezahlt* (setzt das Zahlungsdatum auf heute) oder *Befreit* |
-| **Bezahlt am** | Datum des Zahlungseingangs |
-| **Versandstatus** | *Noch nicht versendet*, *Vorschreibung versendet* oder *n. Erinnerung versendet* |
-| **Erinnerung** | *Nicht erforderlich*, *Vorschreibung fehlt*, *Erinnerung fällig*, *ab TT.MM.JJJJ* oder *Max. Erinnerungen erreicht* |
-| **Vorschreibung PDF** | das Schreiben als PDF |
-| **Auswahl** | Häkchen für den Sammelversand |
+| **Status** | **✓ Bezahlt** zum Abhaken, bei bezahlten Beiträgen das Zahlungsdatum |
+| **Versand** | *Noch nicht versendet*, *Vorschreibung TT.MM.* (ggf. „· Post“) oder *n. Erinnerung TT.MM.*, dazu *Erinnerung fällig* bzw. *Erinnerung ab TT.MM.JJJJ* |
+| **PDF** | die Vorschreibung als PDF |
+
+**Excel-Export:** Der Knopf **Excel** (am Smartphone unter **Filter**) lädt die gerade angezeigte Liste als Excel-Datei herunter – mit Betrag, Status, Zahlungsdatum, Zahlungsart, Vorschreibung, Anzahl der Erinnerungen und Notiz.
 
 ### 8.2 Neues Beitragsjahr anlegen
 
 ![Neues Beitragsjahr](bilder/17-beitragsjahr-anlegen.png)
 
-1. **+ Beitragsjahr anlegen** klicken.
+1. Oben rechts **+ Neues Beitragsjahr** klicken.
 2. **Jahr**, **Bezeichnung** (z. B. „Mitgliedsbeitrag 2027“), **Standardbetrag** und optional die **Fälligkeit** eingeben.
 3. **Beitragsjahr anlegen** klicken.
 
@@ -671,25 +689,30 @@ Gibt es noch gar kein Beitragsjahr (z. B. bei einem neu eingerichteten Verein), 
 
 > **Tipp:** Die **Fälligkeit** unbedingt eintragen – ohne Fälligkeitsdatum kann VEMA keine Erinnerungen berechnen.
 
-### 8.3 Standardbetrag und Erinnerungseinstellungen
+### 8.3 Standardbetrag und Erinnerungsregeln
 
-- **Standardbeitrag:** Betrag ändern und **Standardbetrag speichern**. Mit **Auf offene Beiträge anwenden** wird der neue Betrag für alle noch offenen Beiträge übernommen.
-- **Erinnerungseinstellungen** (je Beitragsjahr):
+Beides finden Sie im Reiter **Einstellungen**:
+
+- **Standardbetrag:** Betrag ändern und **Speichern**. Mit **Auf alle offenen Beiträge anwenden** wird der neue Betrag für alle noch offenen Beiträge übernommen.
+- **Erinnerungsregeln** (je Beitragsjahr):
   - *Erste Erinnerung nach Tagen* – Tage nach der Fälligkeit bis zur ersten Erinnerung
   - *Abstand zwischen Erinnerungen* – Tage zwischen weiteren Erinnerungen
   - *Maximale Erinnerungen* – danach wird nicht mehr erinnert
 
 ### 8.4 Vorschreibungen versenden
 
-1. Mit **Alle offenen auswählen** alle offenen Beiträge markieren – oder einzelne Häkchen setzen.
-2. Mit **Mit E-Mail** / **Ohne E-Mail** eingrenzen, wer wie erreicht wird.
-3. Versand wählen:
-   - **Auswahl per E-Mail senden** – jedes Mitglied erhält ein persönliches PDF auf Vereinsbriefpapier per E-Mail.
-   - **Auswahl als PDF** – ein Sammel-PDF für alle ausgewählten Mitglieder zum Ausdrucken und Versenden per Post.
+**Der einfache Weg – Reiter „Versand & Erinnerungen“:** Die Karte **Vorschreibungen versenden** zählt alle offenen Beiträge, die noch keine Vorschreibung bekommen haben, getrennt nach „per E-Mail“ und „per Post (ohne E-Mail)“.
 
-Alle versendeten Schreiben werden beim Mitglied gespeichert und sind dort und im Mitgliederbereich jederzeit abrufbar.
+- **Per E-Mail senden (n)** – jedes Mitglied erhält ein persönliches PDF auf Vereinsbriefpapier per E-Mail.
+- **PDF für Post (n)** – ein Sammel-PDF mit einem Brief je Mitglied ohne E-Mail-Adresse zum Ausdrucken. Diese Briefe gelten damit als per Post versendet, damit später auch hier Erinnerungen fällig werden.
 
-> **Hinweis:** Hat ein Mitglied bereits eine Vorschreibung erhalten, hält der Versand dort an und fragt nach: **Trotzdem erneut senden**, **Als Erinnerung senden** oder **Abbrechen**. Die danach folgenden Mitglieder werden in diesem Durchgang noch nicht versendet – starten Sie den Versand anschließend erneut.
+Wer schon eine Vorschreibung hat, wird dabei automatisch übersprungen.
+
+**Für einzelne Mitglieder – Reiter „Beiträge“:** Häkchen setzen. Oben erscheint eine dunkle Leiste mit **Vorschreibung ▾** (*Per E-Mail senden* oder *Als PDF*), **Erinnerung ▾**, **✓ Als bezahlt** und **Auswahl aufheben**.
+
+> **Hinweis:** Hat ein ausgewähltes Mitglied bereits eine Vorschreibung erhalten, hält der Versand dort an und fragt nach: **Trotzdem erneut senden**, **Als Erinnerung senden** oder **Abbrechen**. Die danach folgenden Mitglieder werden in diesem Durchgang noch nicht versendet – starten Sie den Versand anschließend erneut.
+
+Alle versendeten Schreiben werden beim Mitglied gespeichert und sind dort und im Mitgliederbereich jederzeit abrufbar. Im Reiter **Versand & Erinnerungen** gibt es außerdem die **Liste offener Beiträge (PDF)** und **Alle offenen Vorschreibungen (PDF)** zum Nachsehen – diese ändern den Versandstand nicht.
 
 Der Text der Schreiben wird unter **Kommunikation → Templates** gepflegt (Kapitel 9.5), Briefpapier, Ort in der Datumszeile und Unterschriften unter **Einstellungen → Briefpapier & E-Mail** (Kapitel 12.2).
 
@@ -700,23 +723,25 @@ Der Text der Schreiben wird unter **Kommunikation → Templates** gepflegt (Kapi
 Eine Erinnerung ist **fällig**, wenn
 
 - der Beitrag noch offen ist,
-- bereits eine Vorschreibung versendet wurde,
+- bereits eine Vorschreibung versendet wurde (per E-Mail oder als „PDF für Post“),
 - die maximale Zahl an Erinnerungen noch nicht erreicht ist und
-- die in den Erinnerungseinstellungen festgelegte Frist abgelaufen ist.
+- die in den Erinnerungsregeln festgelegte Frist abgelaufen ist.
 
-So versenden Sie Erinnerungen:
+So versenden Sie Erinnerungen: Im Reiter **Versand & Erinnerungen** zeigt die Karte **Fällige Erinnerungen**, wie viele per E-Mail und per Post fällig sind. **Per E-Mail (n)** versendet sie sofort, **PDF für Post (n)** erstellt die Briefe für Mitglieder ohne E-Mail. Die Stufe (1., 2., … Erinnerung) wird automatisch hochgezählt.
 
-1. **Filter Erinnerung fällig** oder direkt **Alle fälligen Erinnerungen auswählen**.
-2. **Auswahl als Erinnerung senden** → im Dialog **Erinnerungen jetzt senden** bestätigen. Die Stufe (1., 2., … Erinnerung) wird automatisch hochgezählt.
-3. Für Mitglieder ohne E-Mail: **Auswahl als Erinnerungs-PDF** für den Postversand.
+Einzelne Erinnerungen: im Reiter **Beiträge** den Filter **Versand → Erinnerung fällig** wählen, Häkchen setzen und in der Leiste **Erinnerung ▾** wählen.
 
 ### 8.6 Zahlungen erfassen
 
-Wenn ein Beitrag eingeht, stellen Sie in der Spalte **Status** auf **Bezahlt**. Das Zahlungsdatum wird automatisch gesetzt. Am Smartphone gibt es dafür die Knöpfe **✓ Bezahlt**, **Befreien** und **Zurück auf offen**.
+Im Reiter **Beiträge** steht bei jedem offenen Beitrag der Knopf **✓ Bezahlt** – ein Klick, und der Beitrag ist mit dem heutigen Datum bezahlt. Danach erscheint oben ein Hinweis mit **Rückgängig**, falls Sie sich vertippt haben. Über **⋯** daneben können Sie ein Mitglied **befreien**. Bei bezahlten oder befreiten Beiträgen setzt **zurück auf offen** den Beitrag wieder zurück.
+
+**Am Smartphone abhaken:** Mitglied in der Suche eingeben und auf den großen Knopf **✓ Bezahlt** tippen. Die Suche bleibt oben stehen, Sie können also gleich das nächste Mitglied suchen.
+
+**Mehrere auf einmal:** Häkchen setzen und in der Leiste **✓ Als bezahlt** wählen.
 
 ### 8.7 Beitragsjahr abschließen
 
-Mit **Beitragsjahr abschließen** wird ein Jahr gesperrt – Beträge und Status können dann nicht mehr verändert werden. Über **Beitragsjahr wieder öffnen** lässt sich das rückgängig machen. **PDF offene Beiträge** liefert eine Liste aller noch offenen Beiträge.
+Im Reiter **Einstellungen** sperrt **Beitragsjahr abschließen** ein Jahr – Beträge und Status können dann nicht mehr verändert werden. Über **Beitragsjahr wieder öffnen** lässt sich das rückgängig machen.
 
 ### 8.8 SEPA-Lastschrift
 
@@ -728,7 +753,7 @@ Beiträge von Mitgliedern mit Lastschriftmandat lassen sich per SEPA-Lastschrift
 
 **Einzug durchführen:**
 
-1. Unter **Mitgliedsbeiträge** auf **SEPA-Lastschrift** klicken. Vorausgewählt sind alle offenen Beiträge mit Mandat; Beiträge ohne Mandat stehen darunter in einer eigenen Liste.
+1. Unter **Mitgliedsbeiträge → Versand & Erinnerungen** auf **Zur SEPA-Lastschrift** klicken. Vorausgewählt sind alle offenen Beiträge mit Mandat; Beiträge ohne Mandat stehen darunter in einer eigenen Liste.
 2. **Einzugsdatum** prüfen, optional **Mitglieder per E-Mail vorab informieren** (Betrag, Datum, Mandatsreferenz) und **Lastschrift-Datei erstellen**. Die Beiträge stehen jetzt auf **Im Einzug** und lassen sich nicht mehr von Hand ändern.
 3. **XML herunterladen** und im Online-Banking (z. B. ELBA, George) als SEPA-Lastschrift-Datei hochladen.
 4. Sobald der Betrag am Konto gutgeschrieben ist: **Einzug bestätigen**. Erst jetzt gelten die Beiträge als **bezahlt** (Zahlungsdatum = Einzugsdatum, „per Lastschrift“) und die Einnahme wird – je nach Einstellung – ins Kassabuch gebucht.

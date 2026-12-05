@@ -11,6 +11,7 @@ use App\Services\PdfLetterheadService;
 use App\Services\TemplateRendererService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use setasign\Fpdi\Fpdi;
 use setasign\Fpdi\PdfParser\StreamReader;
@@ -390,6 +391,32 @@ class MembershipFeePrescriptionController extends Controller
 
         $filename = 'Beitragsvorschreibungen_Auswahl.pdf';
 
+        /*
+         * ?post=1 (geführter Versand): Vorschreibungen gelten als per Post
+         * versendet, damit später Erinnerungen fällig werden können.
+         */
+        if ($request->boolean('post')) {
+            $this->archivePostLetters($pages, $finalPdf, 'prescription');
+
+            $years = $entries->pluck('year.year')->filter()->unique()->sort()->implode(', ');
+            $yearIds = $entries->pluck('yearID')->unique();
+
+            ActivityLogger::log(
+                'fee.prescriptions_printed',
+                $entries->count() === 1
+                    ? 'Beitragsvorschreibung '.$years.' für „'.$entries->first()->member?->full_name.'“ wurde für den Postversand als PDF erstellt.'
+                    : 'Beitragsvorschreibungen '.$years.' für '.$entries->count().' Mitglieder wurden für den Postversand als PDF erstellt.',
+                $yearIds->count() === 1 ? 'MembershipFeeYear' : null,
+                $yearIds->count() === 1 ? $yearIds->first() : null,
+                ActivityLogger::created(
+                    ['members' => $entries->map(fn ($entry) => $entry->member?->full_name)->filter()->values()->all()],
+                    ['members' => 'Mitglieder']
+                )
+            );
+
+            $filename = 'Beitragsvorschreibungen_Post.pdf';
+        }
+
         return response(
             $finalPdf,
             200,
@@ -514,102 +541,7 @@ class MembershipFeePrescriptionController extends Controller
         $finalPdf = app(PdfLetterheadService::class)
             ->applyClubLetterhead($pdf->output());
 
-        foreach ($pages->values() as $index => $pageData) {
-
-            $entry = $pageData['entry'];
-            $member = $pageData['member'];
-            $year = $pageData['year'];
-            $reminderLevel = $pageData['reminderLevel'];
-
-            /*
-             * Die entsprechende Seite aus dem Sammel-PDF
-             * als eigenes PDF herauslösen.
-             */
-            $singlePdf = new Fpdi;
-
-            $singlePdf->setSourceFile(
-                StreamReader::createByString($finalPdf)
-            );
-
-            $templateId = $singlePdf->importPage(
-                $index + 1
-            );
-
-            $size = $singlePdf->getTemplateSize(
-                $templateId
-            );
-
-            $singlePdf->AddPage(
-                $size['width'] > $size['height']
-                    ? 'L'
-                    : 'P',
-                [
-                    $size['width'],
-                    $size['height'],
-                ]
-            );
-
-            $singlePdf->useTemplate(
-                $templateId,
-                0,
-                0,
-                $size['width'],
-                $size['height']
-            );
-
-            $singlePdfContent = $singlePdf->Output(
-                'S'
-            );
-
-            /*
-             * Dateiname der archivierten Erinnerung.
-             */
-            $filename =
-                'Mitgliedsbeitrag_'
-                .$year->year
-                .'_Erinnerung_'
-                .$reminderLevel
-                .'_'
-                .$member->surname
-                .'_'
-                .$member->memberID
-                .'.pdf';
-
-            $storagePath =
-                'membership-fees/'
-                .$year->year
-                .'/'
-                .$member->memberID
-                .'/'
-                .now()->format('Ymd_His')
-                .'_'
-                .$filename;
-
-            Storage::disk('local')->put(
-                $storagePath,
-                $singlePdfContent
-            );
-
-            /*
-             * Historieneintrag für Postversand.
-             */
-            MembershipFeePrescription::create([
-                'entryID' => $entry->entryID,
-                'memberID' => $member->memberID,
-                'yearID' => $year->yearID,
-
-                'type' => 'reminder',
-                'reminder_level' => $reminderLevel,
-
-                'delivery_method' => 'post',
-
-                'file_path' => $storagePath,
-                'file_name' => $filename,
-
-                'sent_to' => null,
-                'sent_at' => now(),
-            ]);
-        }
+        $this->archivePostLetters($pages, $finalPdf, 'reminder');
 
         $years = $entries->pluck('year.year')->filter()->unique()->sort()->implode(', ');
         $yearIds = $entries->pluck('yearID')->unique();
@@ -674,5 +606,56 @@ class MembershipFeePrescriptionController extends Controller
         return $pdf->download(
             'Offene_Mitgliedsbeiträge_'.$year->year.'.pdf'
         );
+    }
+
+    /**
+     * Löst jede Seite des Sammel-PDFs als eigenes PDF heraus, archiviert sie
+     * beim Mitglied und hält den Postversand in der Versandhistorie fest.
+     *
+     * @param  Collection<int, array<string, mixed>>  $pages
+     */
+    private function archivePostLetters(Collection $pages, string $finalPdf, string $type): void
+    {
+        foreach ($pages->values() as $index => $pageData) {
+            $entry = $pageData['entry'];
+            $member = $pageData['member'];
+            $year = $pageData['year'];
+            $reminderLevel = $pageData['reminderLevel'] ?? null;
+
+            $singlePdf = new Fpdi;
+            $singlePdf->setSourceFile(StreamReader::createByString($finalPdf));
+
+            $templateId = $singlePdf->importPage($index + 1);
+            $size = $singlePdf->getTemplateSize($templateId);
+
+            $singlePdf->AddPage(
+                $size['width'] > $size['height'] ? 'L' : 'P',
+                [$size['width'], $size['height']]
+            );
+
+            $singlePdf->useTemplate($templateId, 0, 0, $size['width'], $size['height']);
+
+            $filename = 'Mitgliedsbeitrag_'.$year->year
+                .($type === 'reminder' ? '_Erinnerung_'.$reminderLevel : '')
+                .'_'.$member->surname.'_'.$member->memberID.'.pdf';
+
+            $storagePath = 'membership-fees/'.$year->year.'/'.$member->memberID.'/'
+                .now()->format('Ymd_His').'_'.$filename;
+
+            Storage::disk('local')->put($storagePath, $singlePdf->Output('S'));
+
+            MembershipFeePrescription::create([
+                'entryID' => $entry->entryID,
+                'memberID' => $member->memberID,
+                'yearID' => $year->yearID,
+                'type' => $type,
+                'reminder_level' => $reminderLevel,
+                'delivery_method' => 'post',
+                'file_path' => $storagePath,
+                'file_name' => $filename,
+                'sent_to' => null,
+                'sent_at' => now(),
+            ]);
+        }
     }
 }
