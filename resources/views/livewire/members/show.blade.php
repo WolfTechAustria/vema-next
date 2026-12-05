@@ -815,15 +815,15 @@
     @if(auth()->guard('web')->user()?->canManageMembershipFees())
     <!-- Beitragsvorschreibungen -->
     <div class="grid gap-6 xl:grid-cols-1">
-        <div class="mt-8 rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="mt-8 min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm">
 
-            <div class="border-b border-slate-200 px-6 py-4">
+            <div class="border-b border-slate-200 px-4 py-4 sm:px-6">
                 <h2 class="text-lg font-semibold text-slate-900">
                     Beitragsvorschreibungen
                 </h2>
             </div>
 
-            <div class="p-6">
+            <div class="p-4 sm:p-6">
                 @php
                     $prescriptions = $member
                         ->membershipFeePrescriptions()
@@ -840,7 +840,38 @@
 
                 @else
 
-                    <div class="overflow-x-auto">
+                    <ul class="divide-y divide-slate-100 sm:hidden">
+                        @foreach($prescriptions as $prescription)
+                            <li wire:key="prescription-card-{{ $prescription->prescriptionID }}" class="flex items-center justify-between gap-3 py-3">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @if($prescription->type === 'reminder')
+                                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{{ $prescription->reminder_level }}. Erinnerung</span>
+                                        @else
+                                            <span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Vorschreibung</span>
+                                        @endif
+                                        <span class="text-sm font-medium text-slate-900">{{ $prescription->year?->year }}</span>
+                                    </div>
+                                    <div class="mt-1 truncate text-xs text-slate-500">
+                                        {{ $prescription->sent_at?->format('d.m.Y') }}
+                                        · {{ $prescription->delivery_method === 'post' ? 'Post' : 'E-Mail' }}
+                                        @if($prescription->delivery_method !== 'post' && $prescription->sent_to)
+                                            · {{ $prescription->sent_to }}
+                                        @endif
+                                    </div>
+                                </div>
+                                <a
+                                    href="{{ route('membership-fee-prescriptions.pdf', $prescription->prescriptionID) }}"
+                                    target="_blank"
+                                    class="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                >
+                                    PDF
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="min-w-full divide-y divide-slate-200">
 
                             <thead class="bg-slate-50">
