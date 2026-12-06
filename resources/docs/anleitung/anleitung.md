@@ -657,11 +657,12 @@ Oben rechts wählen Sie das **Beitragsjahr** und legen mit **+ Neues Beitragsjah
 
 Erledigte Schritte haben einen Haken, der nächste offene Schritt ist dunkel hervorgehoben. Ein Klick führt direkt dorthin – bei den Zahlungen zur Liste der offenen Beiträge. Am Smartphone ist die Statusleiste eine schmale Zeile zum Wischen.
 
-Die Seite hat vier Reiter:
+Die Seite hat fünf Reiter:
 
 - **Beiträge:** die Liste mit Suche, Filtern und dem Abhaken von Zahlungen (Kapitel 8.6)
 - **Versand & Erinnerungen:** Vorschreibungen und Erinnerungen mit wenigen Klicks versenden (Kapitel 8.4 und 8.5)
 - **Zahlungsabgleich:** Kontoauszug einlesen und Überweisungen automatisch zuordnen (Kapitel 8.9)
+- **Auswertung:** Jahresvergleich, Zahlungsarten und Wirkung der Erinnerungen (Kapitel 8.10)
 - **Einstellungen:** Standardbetrag, Erinnerungsregeln, Kassabuch und Jahresabschluss (Kapitel 8.3 und 8.7)
 
 **Reiter „Beiträge“:** Oben stehen drei Kacheln **Offen**, **Bezahlt** und **Befreit** mit Anzahl und Eurosumme – ein Klick filtert die Liste danach. Darunter folgen die Suche nach einem Mitglied und die Filter **Status**, **Versand** (*Ohne Vorschreibung*, *Erinnerung fällig*, *Bereits erinnert*) und **E-Mail** (*Mit E-Mail*, *Ohne E-Mail*). Suche und Filter bleiben beim Scrollen oben stehen. Am Smartphone sind die Filter hinter **Filter** zugeklappt.
@@ -793,6 +794,16 @@ Mit **Beitrag zuordnen** bzw. **ändern** wählen Sie selbst einen offenen Beitr
 **Offene Zahlungen:** Nicht zugeordnete Eingänge merkt sich VEMA unter **Offene Zahlungen**. Dort können Sie sie später einem Beitrag zuordnen oder **ausblenden**.
 
 > **Tipp:** Je mehr Mitglieder den Verwendungszweck aus der Vorschreibung (oder den QR-Code) verwenden, desto mehr Zahlungen sind „sicher“ und müssen gar nicht mehr geprüft werden.
+
+### 8.10 Auswertung
+
+Der Reiter **Auswertung** zeigt drei Übersichten:
+
+- **Jahresvergleich:** je Beitragsjahr das **Soll** (ohne befreite Beiträge), **bezahlt**, **offen** und **befreit** sowie die **Zahlungsquote** als Balken – mit der Veränderung zum Vorjahr in Prozentpunkten (▲/▼).
+- **Zahlungsart** (für das oben gewählte Beitragsjahr): wie viele Beiträge per **Überweisung** (Kontoauszug-Abgleich), per **SEPA-Lastschrift** oder **von Hand abgehakt** bezahlt wurden.
+- **Erinnerungen** (für das gewählte Jahr): wie viele **ohne Erinnerung** und wie viele erst **nach der 1., 2., 3. Erinnerung** bezahlt haben. Gezählt wird die letzte Erinnerung vor dem Zahlungsdatum. Darunter steht, wie viele Beiträge **trotz Erinnerung noch offen** sind.
+
+Am Smartphone erscheint der Jahresvergleich als Karten je Jahr.
 
 ---
 
