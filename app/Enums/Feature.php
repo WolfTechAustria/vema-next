@@ -18,6 +18,7 @@ enum Feature: string
     case MemberFields = 'member_fields';
     case Inventory = 'inventory';
     case SepaDirectDebit = 'sepa_direct_debit';
+    case BankImport = 'bank_import';
     case MemberPortal = 'member_portal';
     case ActivityLog = 'activity_log';
     case TestMode = 'test_mode';
@@ -36,6 +37,7 @@ enum Feature: string
             self::MemberFields => 'Eigene Mitgliederfelder',
             self::Inventory => 'Materialverwaltung',
             self::SepaDirectDebit => 'SEPA-Lastschrift',
+            self::BankImport => 'Kontoauszug-Abgleich',
             self::MemberPortal => 'Mitgliederportal',
             self::ActivityLog => 'Aktivitätsprotokoll',
             self::TestMode => 'Testmodus',

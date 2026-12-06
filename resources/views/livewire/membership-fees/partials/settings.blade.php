@@ -71,6 +71,22 @@
     </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <h3 class="font-semibold text-slate-900">Kassabuch</h3>
+
+        <label class="mt-3 flex items-start gap-3">
+            <input type="checkbox" wire:model.live="manualPaymentsToCashBook" class="mt-0.5 rounded border-slate-300">
+            <span class="text-sm">
+                <span class="font-medium text-slate-800">Von Hand abgehakte Beiträge ins Kassabuch buchen</span>
+                <span class="mt-0.5 block text-slate-500">
+                    Bei „✓ Bezahlt“ entsteht dann automatisch eine Einnahme „Mitgliedsbeitrag“ im offenen Vereinsjahr.
+                    Wird der Beitrag wieder auf offen gesetzt, verschwindet die Buchung.
+                    Zahlungen aus dem Kontoauszug-Abgleich werden immer gebucht.
+                </span>
+            </span>
+        </label>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <h3 class="font-semibold text-slate-900">Beitragsjahr {{ $editable ? 'abschließen' : 'wieder öffnen' }}</h3>
         <p class="mt-1 text-sm text-slate-500">
             {{ $editable

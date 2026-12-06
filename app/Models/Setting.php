@@ -20,6 +20,8 @@ class Setting extends Model
     {
         return [
             'demo_enabled' => 'boolean',
+            'bank_csv_mapping' => 'array',
+            'fee_manual_payments_to_cash_book' => 'boolean',
             'dashboard_modules' => 'array',
             'member_columns' => 'array',
             'demo_reset_mode' => DemoResetMode::class,

@@ -33,6 +33,7 @@ class Index extends Component
         '{{due_date}}' => 'Fälligkeit',
         '{{salutation}}' => 'Anrede',
         '{{reminder_level}}' => 'Erinnerungsstufe',
+        '{{payment_reference}}' => 'Zahlungsreferenz',
     ];
 
     public function mount(): void

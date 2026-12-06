@@ -19,17 +19,18 @@ class MembershipFeePrescriptionMail extends Mailable
         public string $pdfContent,
         public string $pdfFilename,
         public string $type = 'prescription',
-        public ?int $reminderLevel = null
-    ) {
-    }
+        public ?int $reminderLevel = null,
+        public ?string $paymentReference = null,
+        public ?string $clubIban = null
+    ) {}
 
     public function envelope(): Envelope
     {
         $subject = $this->type === 'reminder'
             ? ($this->reminderLevel ?? 1)
-            . '. Erinnerung Mitgliedsbeitrag '
-            . $this->year
-            : 'Mitgliedsbeitrag ' . $this->year;
+            .'. Erinnerung Mitgliedsbeitrag '
+            .$this->year
+            : 'Mitgliedsbeitrag '.$this->year;
 
         return new Envelope(
             subject: $subject
@@ -45,6 +46,8 @@ class MembershipFeePrescriptionMail extends Mailable
                 'year' => $this->year,
                 'type' => $this->type,
                 'reminderLevel' => $this->reminderLevel,
+                'paymentReference' => $this->paymentReference,
+                'clubIban' => $this->clubIban,
             ]
         );
     }

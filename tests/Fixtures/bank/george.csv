@@ -1,0 +1,4 @@
+"Buchungsdatum";"Partnername";"Partner IBAN";"Betrag";"Währung";"Verwendungszweck";"Zahlungsreferenz"
+"02.03.2026";"Jürgen Müller";"AT021100000012345678";"30,00";"EUR";"Mitgliedsbeitrag";"MB2026-00001"
+"04.03.2026";"Hausverwaltung";"AT001";"-1.200,50";"EUR";"Miete";""
+"05.03.2026";"Anna Huber";"";"1.025,00";"EUR";"Spende";""

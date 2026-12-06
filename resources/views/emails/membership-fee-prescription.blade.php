@@ -29,6 +29,14 @@
 
 @endif
 
+@if(! empty($clubIban) && ! empty($paymentReference))
+    <p>
+        Bitte überweise den Betrag auf <strong>{{ $clubIban }}</strong>
+        mit dem Verwendungszweck <strong>{{ $paymentReference }}</strong>,
+        damit wir deine Zahlung automatisch zuordnen können.
+    </p>
+@endif
+
 <p>
     Mit freundlichen Grüßen<br>
     {{ \App\Models\Setting::current()->name }}
