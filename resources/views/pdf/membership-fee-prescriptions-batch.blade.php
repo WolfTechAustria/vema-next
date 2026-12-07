@@ -158,6 +158,8 @@
                 {!! $page['body'] !!}
             </div>
 
+            @include('pdf.partials.fee-payment', ['entry' => $page['entry'], 'amount' => $page['amount']])
+
             {{-- Unterschriften --}}
             @include('pdf.partials.signatures', ['rightAlignSecond' => true])
 

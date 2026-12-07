@@ -9,10 +9,13 @@ use App\Models\Member;
 use App\Models\MembershipFeeEntry;
 use App\Models\MembershipFeePrescription;
 use App\Models\MembershipFeeYear;
+use App\Models\Setting;
 use App\Models\Template;
 use App\Services\ActivityLogger;
+use App\Services\BankStatements\PaymentBooking;
 use App\Services\ImapSentMailService;
 use App\Services\MailQuota;
+use App\Services\MembershipFeePaymentReference;
 use App\Services\MembershipFeeYearStatus;
 use App\Services\PdfLetterheadService;
 use App\Services\PlanEntitlements;
@@ -23,6 +26,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
@@ -33,8 +37,11 @@ class Index extends Component
     public const TABS = [
         'beitraege' => 'Beiträge',
         'versand' => 'Versand & Erinnerungen',
+        'zahlungsabgleich' => 'Zahlungsabgleich',
         'einstellungen' => 'Einstellungen',
     ];
+
+    public bool $manualPaymentsToCashBook = false;
 
     #[Url]
     public string $tab = 'beitraege';
@@ -95,7 +102,34 @@ class Index extends Component
             $this->tab = 'beitraege';
         }
 
+        $this->manualPaymentsToCashBook = (bool) Setting::current()->fee_manual_payments_to_cash_book;
+
         $this->updatedYearId();
+    }
+
+    /**
+     * Nach dem Kontoauszug-Abgleich Statusleiste und Summen neu laden.
+     */
+    #[On('membership-fees-updated')]
+    public function refreshAfterImport(): void {}
+
+    /**
+     * Schalter im Tab „Einstellungen“: von Hand abgehakte Beiträge ins Kassabuch buchen.
+     */
+    public function updatedManualPaymentsToCashBook(bool $value): void
+    {
+        Setting::current()->update(['fee_manual_payments_to_cash_book' => $value]);
+
+        ActivityLogger::log(
+            'fee.settings_updated',
+            $value
+                ? 'Von Hand abgehakte Mitgliedsbeiträge werden ins Kassabuch gebucht.'
+                : 'Von Hand abgehakte Mitgliedsbeiträge werden nicht mehr ins Kassabuch gebucht.',
+            'Setting',
+            Setting::current()->getKey()
+        );
+
+        session()->flash('success', 'Einstellung gespeichert.');
     }
 
     public function setTab(string $tab): void
@@ -182,9 +216,19 @@ class Index extends Component
             return;
         }
 
-        MembershipFeeEntry::query()
-            ->whereKey($entries->pluck('entryID'))
-            ->update(['status' => 'paid', 'paid_at' => now(), 'payment_method' => null]);
+        $booking = app(PaymentBooking::class);
+        $bookToCashBook = $booking->manualPaymentsToCashBook();
+        $notices = [];
+
+        DB::transaction(function () use ($entries, $booking, $bookToCashBook, &$notices) {
+            foreach ($entries as $entry) {
+                $entry->update(['status' => 'paid', 'paid_at' => now(), 'payment_method' => null]);
+
+                if ($bookToCashBook) {
+                    $notices[] = $booking->bookCashEntry($entry, today());
+                }
+            }
+        });
 
         $year = $entries->first()->year;
 
@@ -200,7 +244,24 @@ class Index extends Component
 
         $this->selectedEntries = [];
 
-        session()->flash('success', $entries->count().' Beitrag/Beiträge als bezahlt markiert.');
+        session()->flash('success', $entries->count().' Beitrag/Beiträge als bezahlt markiert.'
+            .($bookToCashBook && in_array(null, $notices, true) ? ' Die Einnahmen stehen im Kassabuch.' : ''));
+
+        $this->flashCashBookNotice(array_filter($notices));
+    }
+
+    /**
+     * Zeigt Hinweise der Kassabuch-Verbuchung (z. B. kein offenes Vereinsjahr) gesammelt an.
+     *
+     * @param  array<int, string>  $notices
+     */
+    private function flashCashBookNotice(array $notices): void
+    {
+        $notices = array_values(array_unique($notices));
+
+        if ($notices !== []) {
+            session()->flash('warning', implode(' ', $notices));
+        }
     }
 
     /**
@@ -809,7 +870,11 @@ class Index extends Component
             pdfContent: $finalPdf,
             pdfFilename: $filename,
             type: $type,
-            reminderLevel: $reminderLevel
+            reminderLevel: $reminderLevel,
+            paymentReference: app(MembershipFeePaymentReference::class)->for($entry),
+            clubIban: $entry->member?->activeSepaMandate && app(PlanEntitlements::class)->allows(Feature::SepaDirectDebit)
+                ? null
+                : Setting::current()->iban,
         );
 
         $rawMessage = null;
@@ -1180,17 +1245,26 @@ class Index extends Component
         }
 
         $before = $this->entrySnapshot($entry);
+        $wasPaid = $entry->status === 'paid';
 
         $entry->status = $status;
-        $entry->payment_method = null;
 
         if ($status === 'paid') {
             $entry->paid_at = $entry->paid_at ?? now();
         } else {
             $entry->paid_at = null;
+            $entry->payment_method = null;
         }
 
         $entry->save();
+
+        $booking = app(PaymentBooking::class);
+
+        if ($status === 'paid' && ! $wasPaid && $booking->manualPaymentsToCashBook()) {
+            $this->flashCashBookNotice(array_filter([$booking->bookCashEntry($entry->load(['member', 'year']), $entry->paid_at)]));
+        } elseif ($status !== 'paid') {
+            $this->flashCashBookNotice(array_filter([$booking->revert($entry)]));
+        }
 
         $this->logEntryUpdate($entry, $before, match ($status) {
             'paid' => 'wurde als bezahlt markiert.',

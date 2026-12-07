@@ -657,11 +657,12 @@ Oben rechts wählen Sie das **Beitragsjahr** und legen mit **+ Neues Beitragsjah
 
 Erledigte Schritte haben einen Haken, der nächste offene Schritt ist dunkel hervorgehoben. Ein Klick führt direkt dorthin – bei den Zahlungen zur Liste der offenen Beiträge. Am Smartphone ist die Statusleiste eine schmale Zeile zum Wischen.
 
-Die Seite hat drei Reiter:
+Die Seite hat vier Reiter:
 
 - **Beiträge:** die Liste mit Suche, Filtern und dem Abhaken von Zahlungen (Kapitel 8.6)
 - **Versand & Erinnerungen:** Vorschreibungen und Erinnerungen mit wenigen Klicks versenden (Kapitel 8.4 und 8.5)
-- **Einstellungen:** Standardbetrag, Erinnerungsregeln und Jahresabschluss (Kapitel 8.3 und 8.7)
+- **Zahlungsabgleich:** Kontoauszug einlesen und Überweisungen automatisch zuordnen (Kapitel 8.9)
+- **Einstellungen:** Standardbetrag, Erinnerungsregeln, Kassabuch und Jahresabschluss (Kapitel 8.3 und 8.7)
 
 **Reiter „Beiträge“:** Oben stehen drei Kacheln **Offen**, **Bezahlt** und **Befreit** mit Anzahl und Eurosumme – ein Klick filtert die Liste danach. Darunter folgen die Suche nach einem Mitglied und die Filter **Status**, **Versand** (*Ohne Vorschreibung*, *Erinnerung fällig*, *Bereits erinnert*) und **E-Mail** (*Mit E-Mail*, *Ohne E-Mail*). Suche und Filter bleiben beim Scrollen oben stehen. Am Smartphone sind die Filter hinter **Filter** zugeklappt.
 
@@ -700,6 +701,7 @@ Beides finden Sie im Reiter **Einstellungen**:
   - *Erste Erinnerung nach Tagen* – Tage nach der Fälligkeit bis zur ersten Erinnerung
   - *Abstand zwischen Erinnerungen* – Tage zwischen weiteren Erinnerungen
   - *Maximale Erinnerungen* – danach wird nicht mehr erinnert
+- **Kassabuch:** Mit **Von Hand abgehakte Beiträge ins Kassabuch buchen** entsteht bei jedem **✓ Bezahlt** automatisch eine Einnahme „Mitgliedsbeitrag“ (Kategorie *Mitgliedsbeiträge*) im offenen Vereinsjahr. Wird der Beitrag wieder auf offen gesetzt oder befreit, verschwindet die Buchung wieder – außer das Vereinsjahr im Kassabuch ist schon abgeschlossen, dann weist VEMA darauf hin. Zahlungen aus dem Kontoauszug-Abgleich (Kapitel 8.9) werden immer gebucht.
 
 ### 8.4 Vorschreibungen versenden
 
@@ -715,6 +717,8 @@ Wer schon eine Vorschreibung hat, wird dabei automatisch übersprungen.
 > **Hinweis:** Hat ein ausgewähltes Mitglied bereits eine Vorschreibung erhalten, hält der Versand dort an und fragt nach: **Trotzdem erneut senden**, **Als Erinnerung senden** oder **Abbrechen**. Die danach folgenden Mitglieder werden in diesem Durchgang noch nicht versendet – starten Sie den Versand anschließend erneut.
 
 Alle versendeten Schreiben werden beim Mitglied gespeichert und sind dort und im Mitgliederbereich jederzeit abrufbar. Im Reiter **Versand & Erinnerungen** gibt es außerdem die **Liste offener Beiträge (PDF)** und **Alle offenen Vorschreibungen (PDF)** zum Nachsehen – diese ändern den Versandstand nicht.
+
+**Zahlungskasten:** Unter dem Text jeder Vorschreibung und Erinnerung druckt VEMA einen Kasten mit Empfänger, IBAN, BIC, Betrag und dem **Verwendungszweck** (z. B. *MB2026-00042*) sowie einen **QR-Code**, den das Mitglied mit der Banking-App scannt – Betrag und Verwendungszweck sind dann schon ausgefüllt. Über diesen Verwendungszweck ordnet der Zahlungsabgleich (Kapitel 8.9) die Überweisung sicher zu. Voraussetzung ist die IBAN unter **Einstellungen → Allgemein**. Mitglieder mit SEPA-Mandat bekommen stattdessen den Hinweis, dass der Betrag eingezogen wird. Auch die E-Mail nennt IBAN und Verwendungszweck.
 
 Der Text der Schreiben wird unter **Kommunikation → Templates** gepflegt (Kapitel 9.5), Briefpapier, Ort in der Datumszeile und Unterschriften unter **Einstellungen → Briefpapier & E-Mail** (Kapitel 12.2).
 
@@ -741,6 +745,8 @@ Im Reiter **Beiträge** steht bei jedem offenen Beitrag der Knopf **✓ Bezahlt*
 
 **Mehrere auf einmal:** Häkchen setzen und in der Leiste **✓ Als bezahlt** wählen.
 
+**Überweisungen automatisch abhaken:** Statt jede Zahlung einzeln zu suchen, können Sie den Kontoauszug einlesen (Kapitel 8.9). Ob von Hand abgehakte Beiträge auch ins Kassabuch gebucht werden, stellen Sie im Reiter **Einstellungen** ein (Kapitel 8.3).
+
 ### 8.7 Beitragsjahr abschließen
 
 Im Reiter **Einstellungen** sperrt **Beitragsjahr abschließen** ein Jahr – Beträge und Status können dann nicht mehr verändert werden. Über **Beitragsjahr wieder öffnen** lässt sich das rückgängig machen.
@@ -763,6 +769,30 @@ Beiträge von Mitgliedern mit Lastschriftmandat lassen sich per SEPA-Lastschrift
 Wurde die Datei doch nicht eingereicht, setzt **Verwerfen** die Beiträge wieder auf offen. Kommt nach der Bestätigung eine **Rücklastschrift**, öffnen Sie beim Lauf **Posten anzeigen** und klicken beim Mitglied auf **Rücklastschrift**: der Beitrag ist wieder offen. Bei Kassabuch-Buchung je Mitglied wird die Rücklastschrift automatisch als Ausgabe gebucht, bei einer Sammelbuchung bitte selbst korrigieren.
 
 Die erste Lastschrift auf ein Mandat wird als Erstlastschrift (FRST), alle weiteren als Folgelastschrift (RCUR) eingereicht – darum kümmert sich VEMA.
+
+### 8.9 Zahlungsabgleich per Kontoauszug
+
+Überwiesene Beiträge müssen Sie nicht einzeln abhaken: VEMA liest den Kontoauszug ein und ordnet die Zahlungseingänge den offenen Beiträgen zu (ab Paket Verein; nur für Admins und Kassiere).
+
+**1. Kontoauszug exportieren:** Im Online-Banking die Umsätze des Vereinskontos exportieren – am besten als **CAMT.053** (XML, bieten George, ELBA und alle anderen österreichischen Banken an) oder als **CSV**.
+
+**2. Einlesen:** Unter **Mitgliedsbeiträge → Zahlungsabgleich** die Datei auswählen. Bei einer CSV-Datei zeigt VEMA zuerst die **Spaltenzuordnung** (Buchungsdatum, Betrag, Auftraggeber, IBAN, Verwendungszweck, Zahlungsreferenz) mit einer Vorschau – meist ist sie schon richtig vorbelegt und wird für den nächsten Import gemerkt.
+
+**3. Prüfen:** Jede Gutschrift erscheint mit einer Einschätzung:
+
+| Kennzeichen | Bedeutung |
+|---|---|
+| **sicher** | Verwendungszweck (z. B. *MB2026-00042*) und Betrag passen – bereits angehakt |
+| **Vorschlag** | Verwendungszweck passt, aber der Betrag weicht ab – oder Name bzw. IBAN des Mitglieds und Betrag passen. Bitte prüfen und anhaken. |
+| **keine Zuordnung** | z. B. Spenden oder Zahlungen ohne Verwendungszweck |
+
+Mit **Beitrag zuordnen** bzw. **ändern** wählen Sie selbst einen offenen Beitrag. Bereits bezahlte Beiträge und solche im Lastschrift-Einzug werden nie vorgeschlagen. Zahlungen, die schon einmal eingelesen wurden, sind als *schon verbucht* ausgegraut – ein Auszug kann also gefahrlos mehrfach eingelesen werden.
+
+**4. Übernehmen:** Die angehakten Beiträge gelten als **bezahlt** (Zahlungsdatum = Buchungsdatum, Zahlungsart *Überweisung*) und jede Zahlung wird als eigene **Einnahme ins Kassabuch** gebucht (Kategorie *Mitgliedsbeiträge*). Liegt das Buchungsdatum in keinem offenen Vereinsjahr des Kassabuchs, wird der Beitrag nur abgehakt – VEMA weist vorher darauf hin.
+
+**Offene Zahlungen:** Nicht zugeordnete Eingänge merkt sich VEMA unter **Offene Zahlungen**. Dort können Sie sie später einem Beitrag zuordnen oder **ausblenden**.
+
+> **Tipp:** Je mehr Mitglieder den Verwendungszweck aus der Vorschreibung (oder den QR-Code) verwenden, desto mehr Zahlungen sind „sicher“ und müssen gar nicht mehr geprüft werden.
 
 ---
 
@@ -871,6 +901,7 @@ Neue Vereine starten mit fertigen Vorlagen, die Sie an Ihren Verein anpassen kö
 | `{{amount}}` | Beitragsbetrag |
 | `{{due_date}}` | Fälligkeitsdatum |
 | `{{reminder_level}}` | Stufe der Erinnerung (1, 2, …) |
+| `{{payment_reference}}` | Zahlungsreferenz für den Verwendungszweck, z. B. MB2026-00042 |
 
 ---
 

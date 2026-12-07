@@ -51,6 +51,7 @@ class TemplateRendererService
             '{{city}}' => $member->city?->city ?? '',
 
             '{{year}}' => (string) $year->year,
+            '{{payment_reference}}' => app(MembershipFeePaymentReference::class)->for($entry),
 
             '{{amount}}' => $amount !== null
                 ? number_format(
@@ -112,6 +113,7 @@ class TemplateRendererService
             '{{city}}' => $member->city?->city ?? '',
 
             '{{year}}' => (string) $year->year,
+            '{{payment_reference}}' => app(MembershipFeePaymentReference::class)->for($entry),
 
             '{{amount}}' => number_format(
                 (float) $amount,

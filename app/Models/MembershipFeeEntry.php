@@ -18,6 +18,7 @@ class MembershipFeeEntry extends Model
         'memberID' => 'integer',
         'amount' => 'decimal:2',
         'paid_at' => 'datetime',
+        'cashBookEntryID' => 'integer',
     ];
 
     public function year()
