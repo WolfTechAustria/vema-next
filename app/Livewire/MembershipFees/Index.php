@@ -38,6 +38,7 @@ class Index extends Component
         'beitraege' => 'Beiträge',
         'versand' => 'Versand & Erinnerungen',
         'zahlungsabgleich' => 'Zahlungsabgleich',
+        'auswertung' => 'Auswertung',
         'einstellungen' => 'Einstellungen',
     ];
 

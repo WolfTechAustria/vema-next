@@ -154,6 +154,8 @@
             @include('livewire.membership-fees.partials.dispatch')
         @elseif($tab === 'zahlungsabgleich')
             <livewire:membership-fees.bank-import :key="'bank-import'" />
+        @elseif($tab === 'auswertung')
+            <livewire:membership-fees.reports :year-id="$yearId" :key="'reports-'.$yearId" />
         @else
             @include('livewire.membership-fees.partials.settings')
         @endif
