@@ -146,16 +146,19 @@ test('only admins can save the club default', function () {
 test('member history counts stock at year end with joins and exits', function () {
     $this->travelTo('2026-06-15');
 
+    $members = collect([true, false, false, true])
+        ->map(fn (bool $active) => Member::create(['gender' => 'm', 'name' => 'Max', 'surname' => 'Muster', 'active' => $active]));
+
     $periods = [
-        [1, '2020-03-01', null],
-        [2, '2021-05-01', '2023-02-01'],
-        [3, '2019-01-01', '2022-12-31'],
-        [4, '2018-01-01', '2020-06-30'],
-        [4, '2024-01-01', null],
+        [0, '2020-03-01', null],
+        [1, '2021-05-01', '2023-02-01'],
+        [2, '2019-01-01', '2022-12-31'],
+        [3, '2018-01-01', '2020-06-30'],
+        [3, '2024-01-01', null],
     ];
 
-    foreach ($periods as [$memberID, $from, $to]) {
-        MemberMembershipPeriod::create(['memberID' => $memberID, 'date_from' => $from, 'date_to' => $to]);
+    foreach ($periods as [$index, $from, $to]) {
+        MemberMembershipPeriod::create(['memberID' => $members[$index]->memberID, 'date_from' => $from, 'date_to' => $to]);
     }
 
     expect(app(MemberHistory::class)->years(5))->toBe([
@@ -165,6 +168,26 @@ test('member history counts stock at year end with joins and exits', function ()
         ['year' => 2025, 'stock' => 2, 'joined' => 0, 'left' => 0],
         ['year' => 2026, 'stock' => 2, 'joined' => 0, 'left' => 0],
     ]);
+});
+
+test('member history stock for the current year matches the active members', function () {
+    $this->travelTo('2026-12-07');
+
+    $memberWithPeriod = fn (bool $active, ?string $from, ?string $to) => tap(
+        Member::create(['gender' => 'm', 'name' => 'Max', 'surname' => 'Muster', 'active' => $active]),
+        fn (Member $member) => MemberMembershipPeriod::create(['memberID' => $member->memberID, 'date_from' => $from, 'date_to' => $to])
+    );
+
+    $memberWithPeriod(true, '2020-01-01', null);
+    $memberWithPeriod(true, null, null);
+    $memberWithPeriod(false, '2020-01-01', '2026-12-31');
+    $memberWithPeriod(false, '2018-01-01', null);
+
+    $history = app(MemberHistory::class)->years(2);
+
+    expect($history[1]['stock'])->toBe(Member::active()->count())
+        ->and($history[1]['stock'])->toBe(2)
+        ->and($history[0]['stock'])->toBe(2);
 });
 
 test('upcoming duties show who is assigned', function () {
