@@ -2,15 +2,18 @@
 
 namespace App\Services;
 
+use App\Models\Member;
 use App\Models\MemberMembershipPeriod;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
  * Mitgliederentwicklung je Kalenderjahr aus den Mitgliedschaftsperioden:
- * Bestand zum Jahresende (im laufenden Jahr: heute) sowie Ein- und
- * Austritte im Jahr. Wird in PHP gerechnet, damit es auf jeder Datenbank
- * gleich funktioniert — die Zahl der Perioden ist überschaubar.
+ * Bestand zum Jahresende sowie Ein- und Austritte im Jahr. Der Bestand des
+ * laufenden Jahres ist die Zahl der aktiven Mitglieder, damit er mit der
+ * Mitgliederliste und der Mitglieder-Kachel übereinstimmt. Wird in PHP
+ * gerechnet, damit es auf jeder Datenbank gleich funktioniert — die Zahl
+ * der Perioden ist überschaubar.
  */
 class MemberHistory
 {
@@ -24,22 +27,26 @@ class MemberHistory
             ->get(['memberID', 'date_from', 'date_to']);
 
         $currentYear = (int) now()->year;
+        $activeMemberIds = Member::query()->active()->pluck('memberID')->flip();
+
+        /*
+         * Offene Perioden inaktiver Mitglieder sind Altdaten ohne
+         * Austrittsdatum — sie würden sonst in jedem späteren Jahr mitgezählt.
+         */
+        $stockPeriods = $periods->reject(
+            fn (MemberMembershipPeriod $period) => $period->date_to === null && ! $activeMemberIds->has($period->memberID)
+        );
 
         return collect(range($currentYear - $count + 1, $currentYear))
             ->map(fn (int $year): array => [
                 'year' => $year,
-                'stock' => $this->stockAt($periods, $this->cutoff($year, $currentYear)),
+                'stock' => $year === $currentYear
+                    ? $activeMemberIds->count()
+                    : $this->stockAt($stockPeriods, CarbonImmutable::create($year, 12, 31)),
                 'joined' => $periods->filter(fn (MemberMembershipPeriod $period) => $period->date_from->year === $year)->count(),
                 'left' => $periods->filter(fn (MemberMembershipPeriod $period) => $period->date_to?->year === $year)->count(),
             ])
             ->all();
-    }
-
-    private function cutoff(int $year, int $currentYear): CarbonImmutable
-    {
-        return $year === $currentYear
-            ? CarbonImmutable::today()
-            : CarbonImmutable::create($year, 12, 31);
     }
 
     /**
