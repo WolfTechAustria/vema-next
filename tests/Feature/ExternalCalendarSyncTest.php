@@ -11,7 +11,6 @@ use App\Models\MemberDutySettings;
 use App\Models\User;
 use App\Services\ExternalCalendarException;
 use App\Services\ExternalCalendarSyncService;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 
@@ -302,8 +301,7 @@ describe('staff', function () {
         $source = ClubEventSource::factory()->create();
         $event = ClubEvent::factory()->create(['sourceID' => $source->sourceID, 'external_uid' => 'x']);
 
-        expect(fn () => Livewire::test(EventsIndex::class)->call($method, $event->eventID))
-            ->toThrow(ModelNotFoundException::class);
+        Livewire::test(EventsIndex::class)->call($method, $event->eventID)->assertNotFound();
 
         expect($event->fresh())->not->toBeNull();
     })->with(['editEvent', 'deleteEvent']);
@@ -341,8 +339,7 @@ describe('member portal and calendar feed', function () {
 
         expect(ClubEventResponse::query()->count())->toBe(1);
 
-        expect(fn () => $component->call('respond', $readOnlyEvent->eventID, 'attending'))
-            ->toThrow(ModelNotFoundException::class);
+        $component->call('respond', $readOnlyEvent->eventID, 'attending')->assertNotFound();
     });
 
     it('includes imported events in the feed only after opting in', function () {

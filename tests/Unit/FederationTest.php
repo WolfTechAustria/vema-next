@@ -26,7 +26,6 @@ use App\Models\PlatformAdmin;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantManager;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
@@ -201,10 +200,9 @@ describe('access', function () {
         inviteClub($this->federation, $this->club);
 
         app(TenantManager::class)->runFor($otherClub, function () {
-            expect(fn () => Livewire::actingAs(federationTestAdmin())
+            Livewire::actingAs(federationTestAdmin())
                 ->test(Federations::class)
-                ->call('accept', FederationMembership::query()->sole()->id))
-                ->toThrow(ModelNotFoundException::class);
+                ->call('accept', FederationMembership::query()->sole()->id)->assertNotFound();
         });
 
         expect(FederationMembership::query()->sole()->status)->toBe(FederationMembershipStatus::Invited);
@@ -469,10 +467,9 @@ describe('shared events', function () {
                 ->assertSee('Austritt unter Einstellungen');
 
             // Verbandstermine und -kalender sind im Verein nicht änderbar.
-            expect(fn () => Livewire::actingAs(federationTestAdmin())
+            Livewire::actingAs(federationTestAdmin())
                 ->test(EventsIndex::class)
-                ->call('deleteSource', $source->sourceID))
-                ->toThrow(ModelNotFoundException::class);
+                ->call('deleteSource', $source->sourceID)->assertNotFound();
 
             Livewire::actingAs(federationTestAdmin())
                 ->test(Inbox::class)

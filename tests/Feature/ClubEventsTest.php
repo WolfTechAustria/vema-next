@@ -13,7 +13,6 @@ use App\Models\DutyPlanRole;
 use App\Models\Member;
 use App\Models\MemberDutySettings;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 
 /**
@@ -219,8 +218,7 @@ describe('member portal', function () {
             ->assertSee('Nur für mich')
             ->assertDontSee('Nur für Anna');
 
-        expect(fn () => $component->call('respond', $hidden->eventID, 'attending'))
-            ->toThrow(ModelNotFoundException::class);
+        $component->call('respond', $hidden->eventID, 'attending')->assertNotFound();
 
         $token = MemberDutySettings::forMember($member)->getOrCreateIcalToken();
 
@@ -274,8 +272,7 @@ describe('member portal', function () {
         loginPortalMember();
         $event = ClubEvent::factory()->{$state}()->create();
 
-        expect(fn () => Livewire::test(MyEvents::class)->call('respond', $event->eventID, 'attending'))
-            ->toThrow(ModelNotFoundException::class);
+        Livewire::test(MyEvents::class)->call('respond', $event->eventID, 'attending')->assertNotFound();
 
         expect(ClubEventResponse::query()->count())->toBe(0);
     })->with(['withoutRsvp', 'past']);
