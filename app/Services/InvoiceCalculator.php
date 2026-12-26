@@ -33,7 +33,7 @@ class InvoiceCalculator
     }
 
     /**
-     * @param array<int, array{quantity: float, price_net: float, discount_percent: float, tax_rate: float}> $lines
+     * @param  array<int, array{quantity: float, price_net: float, discount_percent: float, tax_rate: float}>  $lines
      * @return array{subtotal_net: float, discount_total: float, tax_total: float, total_gross: float}
      */
     public static function invoiceTotals(array $lines, bool $smallBusinessNoVat): array

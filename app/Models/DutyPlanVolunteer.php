@@ -53,19 +53,19 @@ class DutyPlanVolunteer extends Model
     public function getVolunteerKeyAttribute(): string
     {
         return $this->is_external
-            ? 'external:' . $this->externalContactID
-            : 'member:' . $this->memberID;
+            ? 'external:'.$this->externalContactID
+            : 'member:'.$this->memberID;
     }
 
     public static function parseVolunteerKey(?string $key): ?array
     {
-        if (!$key) {
+        if (! $key) {
             return null;
         }
 
         [$type, $id] = array_pad(explode(':', $key, 2), 2, null);
 
-        if (!in_array($type, ['member', 'external'], true) || !$id) {
+        if (! in_array($type, ['member', 'external'], true) || ! $id) {
             return null;
         }
 

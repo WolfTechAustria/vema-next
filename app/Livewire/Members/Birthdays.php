@@ -3,7 +3,6 @@
 namespace App\Livewire\Members;
 
 use App\Models\Member;
-use Carbon\Carbon;
 use Livewire\Component;
 
 class Birthdays extends Component

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Member;
 use App\Models\MemberAccount;
 use App\Models\MemberLoginToken;
 use App\Services\ActivityLogger;
@@ -19,7 +20,7 @@ class MemberAuthController extends Controller
             ->whereNull('used_at')
             ->first();
 
-        if (!$loginToken) {
+        if (! $loginToken) {
             ActivityLogger::log(
                 'member.login_failed',
                 'Anmeldeversuch mit ungültigem oder bereits verwendetem Login-Link.'
@@ -31,7 +32,7 @@ class MemberAuthController extends Controller
         if ($loginToken->isExpired()) {
             ActivityLogger::log(
                 'member.login_failed',
-                'Anmeldeversuch mit abgelaufenem Login-Link für "' . $loginToken->email . '".'
+                'Anmeldeversuch mit abgelaufenem Login-Link für "'.$loginToken->email.'".'
             );
         }
 
@@ -41,7 +42,7 @@ class MemberAuthController extends Controller
             'Dieser Login-Link ist abgelaufen.'
         );
 
-        $members = \App\Models\Member::query()
+        $members = Member::query()
             ->where('active', true)
             ->whereHas('emails', function ($query) use ($loginToken) {
                 $query->where('email', $loginToken->email);
@@ -53,7 +54,7 @@ class MemberAuthController extends Controller
         if ($members->isEmpty()) {
             ActivityLogger::log(
                 'member.login_failed',
-                'Login-Link für "' . $loginToken->email . '" verwendet, aber kein aktives Mitglied gefunden.'
+                'Login-Link für "'.$loginToken->email.'" verwendet, aber kein aktives Mitglied gefunden.'
             );
         }
 
@@ -73,7 +74,7 @@ class MemberAuthController extends Controller
             ]
         );
 
-        if (!$account->email_verified_at) {
+        if (! $account->email_verified_at) {
             $account->update([
                 'email_verified_at' => now(),
             ]);
@@ -96,7 +97,7 @@ class MemberAuthController extends Controller
 
         ActivityLogger::log(
             'member.login',
-            'Mitglied "' . $account->email . '" hat sich im Mitgliederbereich angemeldet.',
+            'Mitglied "'.$account->email.'" hat sich im Mitgliederbereich angemeldet.',
             'MemberAccount',
             $account->accountID
         );
@@ -123,6 +124,7 @@ class MemberAuthController extends Controller
 
         return redirect()->route('member.select-profile');
     }
+
     public function logout(Request $request)
     {
         $account = Auth::guard('member')->user();
@@ -130,7 +132,7 @@ class MemberAuthController extends Controller
         if ($account) {
             ActivityLogger::log(
                 'member.logout',
-                'Mitglied "' . $account->email . '" hat sich im Mitgliederbereich abgemeldet.',
+                'Mitglied "'.$account->email.'" hat sich im Mitgliederbereich abgemeldet.',
                 'MemberAccount',
                 $account->accountID
             );
@@ -143,5 +145,4 @@ class MemberAuthController extends Controller
 
         return redirect()->route('member.login');
     }
-
 }

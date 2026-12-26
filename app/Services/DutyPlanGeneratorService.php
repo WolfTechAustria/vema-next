@@ -7,6 +7,7 @@ use App\Models\DutyPlanEvent;
 use App\Models\DutyPlanRole;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class DutyPlanGeneratorService
@@ -55,7 +56,7 @@ class DutyPlanGeneratorService
                 }
 
                 foreach ($roles as $role) {
-                    if (!$role->isActiveOnWeekday($weekday)) {
+                    if (! $role->isActiveOnWeekday($weekday)) {
                         continue;
                     }
 
@@ -127,7 +128,7 @@ class DutyPlanGeneratorService
         DutyPlan $plan,
         Carbon $from,
         Carbon $to,
-        \Illuminate\Support\Collection $activeRoles,
+        Collection $activeRoles,
         array $touchedEventIDs
     ): array {
         $candidates = DutyPlanEvent::query()
@@ -193,8 +194,7 @@ class DutyPlanGeneratorService
 
         return collect($movableHolidays)
             ->contains(
-                fn (Carbon $holiday) =>
-                $holiday->isSameDay($date)
+                fn (Carbon $holiday) => $holiday->isSameDay($date)
             );
     }
 
@@ -225,17 +225,13 @@ class DutyPlanGeneratorService
         )->addDays(easter_days($year));
 
         $movable = [
-            $easterSunday->copy()->addDay()->toDateString()
-            => 'Ostermontag',
+            $easterSunday->copy()->addDay()->toDateString() => 'Ostermontag',
 
-            $easterSunday->copy()->addDays(39)->toDateString()
-            => 'Christi Himmelfahrt',
+            $easterSunday->copy()->addDays(39)->toDateString() => 'Christi Himmelfahrt',
 
-            $easterSunday->copy()->addDays(50)->toDateString()
-            => 'Pfingstmontag',
+            $easterSunday->copy()->addDays(50)->toDateString() => 'Pfingstmontag',
 
-            $easterSunday->copy()->addDays(60)->toDateString()
-            => 'Fronleichnam',
+            $easterSunday->copy()->addDays(60)->toDateString() => 'Fronleichnam',
         ];
 
         return $movable[$date->toDateString()] ?? null;

@@ -19,7 +19,7 @@ class EnsureStaffAccountIsActive
     {
         $user = Auth::guard('web')->user();
 
-        if ($user && !$user->enabled) {
+        if ($user && ! $user->enabled) {
             Auth::guard('web')->logout();
 
             $request->session()->invalidate();

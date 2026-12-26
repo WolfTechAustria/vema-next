@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
@@ -25,7 +26,7 @@ return new class extends Migration
         if ($userID) {
             DB::table('model_has_roles')->insertOrIgnore([
                 'role_id' => $role->id,
-                'model_type' => \App\Models\User::class,
+                'model_type' => User::class,
                 'model_id' => $userID,
             ]);
         }
@@ -38,7 +39,7 @@ return new class extends Migration
         if ($role) {
             DB::table('model_has_roles')
                 ->where('role_id', $role->id)
-                ->where('model_type', \App\Models\User::class)
+                ->where('model_type', User::class)
                 ->delete();
 
             $role->delete();

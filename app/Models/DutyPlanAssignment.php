@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-
 class DutyPlanAssignment extends Model
 {
     protected $casts = [
@@ -27,8 +26,6 @@ class DutyPlanAssignment extends Model
             'eventID'
         );
     }
-
-
 
     public function member()
     {

@@ -23,7 +23,7 @@ class InvoiceRecipient extends Model
             return $this->company_name;
         }
 
-        return trim($this->surname . ' ' . $this->name);
+        return trim($this->surname.' '.$this->name);
     }
 
     public function invoices(): HasMany

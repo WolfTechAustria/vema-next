@@ -22,11 +22,11 @@ return new class extends Migration
             foreach ($events as $event) {
                 $name = $event->duty_name ?: 'Dienst';
                 $requiredHelpers = max(1, (int) $event->required_helpers);
-                $key = $name . '|' . $requiredHelpers;
+                $key = $name.'|'.$requiredHelpers;
 
                 $weekday = Carbon::parse($event->duty_date)->isoWeekday();
 
-                if (!isset($groups[$key])) {
+                if (! isset($groups[$key])) {
                     $groups[$key] = [
                         'name' => $name,
                         'required_helpers' => $requiredHelpers,
@@ -65,7 +65,7 @@ return new class extends Migration
                         ->whereIn('eventID', $chunk)
                         ->update([
                             'roleID' => $roleID,
-                            'duty_type' => 'role_' . $roleID,
+                            'duty_type' => 'role_'.$roleID,
                         ]);
                 }
             }
@@ -82,7 +82,7 @@ return new class extends Migration
                     DB::table('tb_dutyplan_events')
                         ->where('eventID', $row->eventID)
                         ->update([
-                            'duty_type' => 'weekday_' . Carbon::parse($row->duty_date)->isoWeekday(),
+                            'duty_type' => 'weekday_'.Carbon::parse($row->duty_date)->isoWeekday(),
                             'roleID' => null,
                         ]);
                 }
