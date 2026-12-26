@@ -24,7 +24,7 @@ class DutyReminderMail extends Mailable
     {
         return new Envelope(
             subject: 'Erinnerung: Dienst am '
-            . $this->assignment->event->duty_date->format('d.m.Y')
+            .$this->assignment->event->duty_date->format('d.m.Y')
         );
     }
 

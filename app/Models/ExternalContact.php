@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExternalContact extends Model
 {
@@ -20,7 +21,7 @@ class ExternalContact extends Model
     public function getFullNameAttribute(): string
     {
         return trim(
-            $this->surname . ' ' . $this->name
+            $this->surname.' '.$this->name
         );
     }
 
@@ -40,7 +41,7 @@ class ExternalContact extends Model
      * Alle Helfer-Zuordnungen dieses Kontakts über alle Dienstpläne
      * (je Dienstplan eine eigene Zeile, siehe tb_dutyplan_plan_volunteers).
      */
-    public function dutyPlanVolunteers(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function dutyPlanVolunteers(): HasMany
     {
         return $this->hasMany(
             DutyPlanVolunteer::class,

@@ -17,13 +17,12 @@ class InvoiceMail extends Mailable
 
     public function __construct(
         public Invoice $invoice
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Rechnung ' . $this->invoice->invoice_number,
+            subject: 'Rechnung '.$this->invoice->invoice_number,
         );
     }
 

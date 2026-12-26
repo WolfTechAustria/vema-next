@@ -33,6 +33,6 @@ class MembershipFeeYear extends Model
 
     public function getDisplayNameAttribute(): string
     {
-        return $this->name ?: 'Mitgliedsbeitrag ' . $this->year;
+        return $this->name ?: 'Mitgliedsbeitrag '.$this->year;
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 // database/migrations/2026_09_19_000001_create_member_duty_settings_table.php
 
 use Illuminate\Database\Migrations\Migration;

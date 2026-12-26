@@ -10,11 +10,7 @@ use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class DutyPlanExport implements
-    FromCollection,
-    WithHeadings,
-    WithMapping,
-    ShouldAutoSize
+class DutyPlanExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping
 {
     protected const MAX_HELPER_COLUMNS = 8;
 
@@ -26,8 +22,7 @@ class DutyPlanExport implements
         protected string $dateTo,
         protected ?int $weekday = null,
         protected ?int $roleId = null
-    ) {
-    }
+    ) {}
 
     public function collection(): Enumerable
     {
@@ -48,8 +43,7 @@ class DutyPlanExport implements
             ])
             ->when(
                 $this->weekday,
-                fn ($query) =>
-                $query->whereRaw(
+                fn ($query) => $query->whereRaw(
                     'WEEKDAY(tb_dutyplan_events.duty_date) + 1 = ?',
                     [$this->weekday]
                 )
@@ -78,7 +72,7 @@ class DutyPlanExport implements
         return array_merge(
             ['Datum', 'Wochentag', 'Dienst'],
             array_map(
-                fn ($i) => 'Helfer ' . $i,
+                fn ($i) => 'Helfer '.$i,
                 range(1, $this->maxHelperColumns())
             )
         );
@@ -112,7 +106,7 @@ class DutyPlanExport implements
 
     protected function helperName($assignment): string
     {
-        if (!$assignment) {
+        if (! $assignment) {
             return '';
         }
 

@@ -16,7 +16,7 @@ return new class extends Migration
                 ->where('year', 2026)
                 ->first();
 
-            if (!$year) {
+            if (! $year) {
                 return;
             }
 
@@ -100,7 +100,7 @@ return new class extends Migration
             ->where('year', 2026)
             ->value('yearID');
 
-        if (!$yearID) {
+        if (! $yearID) {
             return;
         }
 

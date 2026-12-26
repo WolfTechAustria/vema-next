@@ -104,6 +104,8 @@ describe('staff', function () {
     });
 
     it('creates a weekly series as single events', function () {
+        $this->travelTo('2026-11-01 12:00');
+
         $member = Member::create(['gender' => 'm', 'name' => 'Max', 'surname' => 'Bläser', 'active' => 1]);
 
         Livewire::test(EventsIndex::class)
