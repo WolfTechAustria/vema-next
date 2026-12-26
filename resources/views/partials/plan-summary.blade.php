@@ -59,13 +59,23 @@
                 @endif
             </div>
 
-            <a
-                href="{{ config('tenancy.website_url') }}/#preise"
-                target="_blank"
-                class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-                Pakete ansehen
-            </a>
+            @if(app(\App\Services\Billing\PlanBilling::class)->isAvailable())
+                <a
+                    href="{{ route('admin.settings.billing') }}"
+                    wire:navigate
+                    class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                    {{ $tenant->liveSubscription() ? 'Paket verwalten' : 'Paket buchen' }}
+                </a>
+            @else
+                <a
+                    href="{{ config('tenancy.website_url') }}/#preise"
+                    target="_blank"
+                    class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                    Pakete ansehen
+                </a>
+            @endif
         </div>
 
         <dl class="mt-4 grid gap-3 sm:grid-cols-2">

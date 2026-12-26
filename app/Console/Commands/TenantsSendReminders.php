@@ -65,7 +65,8 @@ class TenantsSendReminders extends Command
      */
     private function trialReminderFor(Tenant $tenant): ?string
     {
-        if ($tenant->trial_ends_at === null) {
+        // Schon gebucht: Es geht ohne Zutun im bezahlten Paket weiter.
+        if ($tenant->trial_ends_at === null || $tenant->liveSubscription() !== null) {
             return null;
         }
 

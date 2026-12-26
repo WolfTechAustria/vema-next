@@ -6,6 +6,9 @@ use App\Enums\Feature;
 use App\Exceptions\MailQuotaExceededException;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureUserCanManageHomepage;
+use App\Models\Tenant;
+use App\Models\TenantSubscription;
+use App\Models\TenantSubscriptionItem;
 use App\Rules\WithinStorageQuota;
 use App\Services\ClubMailSender;
 use App\Services\DemoMode;
@@ -27,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Cashier\Cashier;
 use Livewire\Livewire;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
@@ -48,6 +52,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(StorageUsage::class);
         $this->app->scoped(HomepageHosts::class);
         $this->app->bind(MailPostInbox::class, ImapMailPostInbox::class);
+
+        // Bezahlung der Pakete: eigener Webhook (routes/central.php).
+        Cashier::ignoreRoutes();
+        Cashier::useCustomerModel(Tenant::class);
+        Cashier::useSubscriptionModel(TenantSubscription::class);
+        Cashier::useSubscriptionItemModel(TenantSubscriptionItem::class);
     }
 
     /**

@@ -1037,7 +1037,19 @@
                 Testphase mit allen Funktionen:
                 <strong>{{ $trialDaysLeft === 0 ? 'endet heute' : 'noch '.$trialDaysLeft.' '.($trialDaysLeft === 1 ? 'Tag' : 'Tage') }}</strong>
                 (bis {{ $platformTenant->trial_ends_at->format('d.m.Y') }}), danach Paket {{ $platformTenant->plan->label() }}.
-                <a href="{{ route('admin.settings.index') }}" wire:navigate class="font-medium underline">Details</a>
+                @if(! $platformTenant->liveSubscription() && app(\App\Services\Billing\PlanBilling::class)->isAvailable())
+                    <a href="{{ route('admin.settings.billing') }}" wire:navigate class="font-medium underline">Paket buchen</a>
+                @else
+                    <a href="{{ route('admin.settings.index') }}" wire:navigate class="font-medium underline">Details</a>
+                @endif
+            </div>
+        @endif
+
+        @if($platformTenant?->payment_failed_at && $webUser?->hasRole('admin'))
+            <div class="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-900 sm:px-6 lg:px-8">
+                Die Abbuchung für euer Paket ist fehlgeschlagen. Bitte bis
+                <strong>{{ $platformTenant->paymentGraceEndsAt()->format('d.m.Y') }}</strong> die Zahlungsart prüfen, danach gilt das Paket Starter.
+                <a href="{{ route('admin.settings.billing') }}" wire:navigate class="font-medium underline">Zahlungsart prüfen</a>
             </div>
         @endif
 

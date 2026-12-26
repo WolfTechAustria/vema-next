@@ -4,6 +4,7 @@ namespace App\Livewire\Central\Admin;
 
 use App\Enums\TenantStatus;
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -30,6 +31,7 @@ class Tenants extends Component
 
     public const FOCUS_FILTERS = [
         'trial-ending' => 'Testphase endet in 7 Tagen',
+        'payment-failed' => 'Zahlung offen',
         'license-expiring' => 'Lizenz läuft in 30 Tagen ab',
         'license-expired' => 'Lizenz abgelaufen',
         'unverified' => 'E-Mail nicht bestätigt',
@@ -67,6 +69,7 @@ class Tenants extends Component
             ->when(TenantStatus::tryFrom($this->status), fn ($query, TenantStatus $status) => $query->where('status', $status))
             ->when($this->focus === 'trial-ending', fn ($query) => $query
                 ->whereBetween('trial_ends_at', [now(), now()->addDays(7)->endOfDay()]))
+            ->when($this->focus === 'payment-failed', fn ($query) => $query->whereNotNull('payment_failed_at'))
             ->when($this->focus === 'license-expiring', fn ($query) => $query
                 ->whereBetween('license_valid_until', [now()->toDateString(), now()->addDays(30)->toDateString()]))
             ->when($this->focus === 'license-expired', fn ($query) => $query
@@ -75,6 +78,7 @@ class Tenants extends Component
             ->when($this->focus === 'not-provisioned', fn ($query) => $query
                 ->whereNotNull('email_verified_at')
                 ->whereNull('provisioned_at'))
+            ->with(['subscriptions' => fn ($query) => $query->whereIn('stripe_status', TenantSubscription::LIVE_STATUSES)])
             ->orderByDesc('created_at')
             ->paginate(25);
 

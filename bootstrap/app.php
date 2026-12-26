@@ -37,6 +37,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Eigene Domain einer Vereinshomepage: vor dem Routing auf /site umleiten.
         $middleware->prepend(ServeHomepageHost::class);
 
+        // Meldungen von Stripe sind über ihre Signatur abgesichert.
+        $middleware->preventRequestForgery(except: ['stripe/webhook']);
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'active.staff' => EnsureStaffAccountIsActive::class,

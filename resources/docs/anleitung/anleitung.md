@@ -1330,6 +1330,7 @@ VEMA erledigt einige Aufgaben selbstständig:
 | **Externe Kalender abgleichen** | stündlich | Termine aller aktiven externen Kalender werden übernommen (Kapitel 7.5). |
 | **Beiträge per E-Mail abrufen** | alle 5 Minuten | Berechtigte Mails im Beitrags-Postfach werden zu Homepage-Entwürfen (Kapitel 16.6). |
 | **Testdaten zurücksetzen** | nachts (Standard 3:00 Uhr) | nur wenn in den Einstellungen „Jede Nacht automatisch“ gewählt ist |
+| **Zahlungsverzug prüfen** | täglich 7:30 Uhr (nur vemat.at) | 14 Tage nach einer fehlgeschlagenen Abbuchung gilt das Paket Starter (Kapitel 15.4) |
 | **Hinweise zu Testphase und Lizenz** | täglich (nur vemat.at) | E-Mail an die Kontaktadresse des Vereins vor Ende der Testphase bzw. vor Ablauf der Lizenz (Kapitel 15.3) |
 
 Alle von VEMA versendeten E-Mails werden zusätzlich im **„Gesendet“-Ordner** des Vereinspostfachs abgelegt, sodass der Schriftverkehr vollständig nachvollziehbar bleibt (Einrichtung siehe Kapitel 12.2).
@@ -1373,7 +1374,7 @@ Gezählt werden nur **aktive** Mitglieder und **nicht gesperrte** Vorstandszugä
 
 **Was passiert, wenn etwas nicht im Paket enthalten ist?** Menüpunkte und Bereiche der Funktion werden ausgeblendet. Ruft jemand die Seite trotzdem auf, erscheint z. B. „„Dienstplan“ ist in eurem Paket „Basis“ nicht enthalten (ab Paket „Verein“).“ Mitglieder sehen im Mitgliederbereich eine entsprechende Hinweisseite. Ist eine Grenze erreicht, weist VEMA beim Anlegen darauf hin (Kapitel 5.2 und 12.3).
 
-Welches Paket gebucht ist, was enthalten ist und wie viel davon genutzt wird, sehen Admins unter **Einstellungen → Vereinseinstellungen** im Kasten **Paket**. **Pakete ansehen** führt zur Preisübersicht.
+Welches Paket gebucht ist, was enthalten ist und wie viel davon genutzt wird, sehen Admins unter **Einstellungen → Vereinseinstellungen** im Kasten **Paket**. **Paket buchen** führt zur Buchung (Kapitel 15.4).
 
 ### 15.3 Testphase und Lizenz
 
@@ -1381,10 +1382,29 @@ Welches Paket gebucht ist, was enthalten ist und wie viel davon genutzt wird, se
 - Admins sehen währenddessen oben einen Hinweis „Testphase mit allen Funktionen: noch … Tage (bis …), danach Paket …“.
 - Eine Woche und einen Tag vor Ende sowie nach Ende der Testphase erhält die Kontakt-E-Mail-Adresse des Vereins eine Erinnerung.
 - Nach der Testphase geht es im gebuchten Paket weiter – ohne Buchung im kostenlosen **Starter**-Paket. **Alle Daten bleiben erhalten**; Funktionen außerhalb des Pakets sind nur ausgeblendet und mit einem größeren Paket sofort wieder da.
-- Bei gebuchten Paketen kommt 30 und 7 Tage vor Ablauf der Lizenz eine Erinnerung. Zum Verlängern einfach auf diese E-Mail antworten.
-- Ist die Lizenz abgelaufen oder der Zugang gesperrt, zeigt die Adresse des Vereins nur noch einen entsprechenden Hinweis. Die Lizenz gilt bis einschließlich zum Ablaufdatum.
+- Online gebuchte Pakete verlängern sich von selbst (Kapitel 15.4). Bei individuell vereinbarten Lizenzen kommt 30 und 7 Tage vor Ablauf eine Erinnerung; zum Verlängern einfach auf diese E-Mail antworten.
+- Ist eine solche Lizenz abgelaufen oder der Zugang gesperrt, zeigt die Adresse des Vereins nur noch einen entsprechenden Hinweis. Die Lizenz gilt bis einschließlich zum Ablaufdatum.
 
-### 15.4 Neuigkeiten
+### 15.4 Paket buchen und bezahlen
+
+*Nur für Admins.* Unter **Einstellungen → Paket & Bezahlung** buchen Sie die Pakete Basis, Verein und Verein Plus. Für Großverein und Verband erstellen wir ein Angebot.
+
+1. **Jährlich** oder **Monatlich** wählen; bei jährlicher Zahlung ist der Preis pro Monat günstiger. Alle Preise verstehen sich zuzüglich 20 % USt.
+2. Paket wählen. Ist es für die aktuelle Mitgliederzahl zu klein, weist VEMA darauf hin.
+3. Bestätigen, dass der Verein seinen Sitz in Österreich hat, und **Weiter zur Bezahlung** klicken.
+4. Beim Zahlungsanbieter **Stripe** mit **Karte** oder **SEPA-Lastschrift** bezahlen und die Rechnungsadresse angeben. VEMA speichert keine Karten- oder Kontodaten.
+
+Das Paket ist kurz danach freigeschaltet. Buchen Sie während der Testphase, läuft diese weiter und es wird erst an ihrem Ende abgebucht. Endet die Testphase in den nächsten zwei Tagen, wird sofort abgebucht; die Seite zeigt das vor der Buchung an. Die Rechnung erhalten Sie per E-Mail.
+
+Über **Zahlungsart, Paketwechsel, Kündigung** ändern Sie später alles selbst:
+
+- Ein **größeres Paket** gilt sofort und wird anteilig verrechnet.
+- Ein **kleineres Paket** gilt ab dem Ende der bezahlten Laufzeit.
+- Eine **Kündigung** gilt ab dem Ende der bezahlten Laufzeit. Danach geht es im kostenlosen Paket Starter weiter, alle Daten bleiben erhalten.
+
+**Abbuchung fehlgeschlagen?** Der Verein erhält eine E-Mail und Admins sehen einen Hinweis in VEMA. Sie haben **14 Tage** Zeit, die Zahlungsart zu prüfen. Danach gilt das Paket Starter, bis Sie wieder ein Paket buchen.
+
+### 15.5 Neuigkeiten
 
 Über neue Funktionen informiert VEMA die Administratoren des Vereins direkt in der App: Im Menü unten steht **Neuigkeiten** mit der Anzahl ungelesener Beiträge, das Dashboard zeigt einen Hinweis. Beim Öffnen der Seite gelten alle Neuigkeiten als gelesen; neue sind bis zum nächsten Besuch mit **neu** markiert. Wichtige Neuigkeiten kommen zusätzlich per E-Mail an die Kontaktadresse des Vereins.
 

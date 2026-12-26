@@ -70,6 +70,11 @@ if (config('tenancy.mode') === 'multi') {
         ->dailyAt('03:30')
         ->withoutOverlapping();
 
+    // Abos nach Ablauf der Nachfrist beenden
+    Schedule::command('tenants:enforce-payments')
+        ->dailyAt('07:30')
+        ->withoutOverlapping();
+
     // Erinnerungen an Testende und Lizenzablauf
     Schedule::command('tenants:send-reminders')
         ->dailyAt('08:00')
