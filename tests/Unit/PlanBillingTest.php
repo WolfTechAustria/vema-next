@@ -248,6 +248,7 @@ describe('plan', function () {
         stripeWebhook('customer.subscription.deleted', ['id' => 'sub_a']);
 
         expect($this->club->fresh()->plan)->toBe(Plan::Starter);
+        Mail::assertNotSent(TenantPaymentMail::class);
     });
 
     it('leaves a manually assigned plan alone when an old subscription is reported again', function () {
@@ -374,6 +375,23 @@ describe('payments', function () {
         $this->artisan('tenants:enforce-payments')->assertSuccessful();
 
         expect($this->club->fresh())->plan->toBe(Plan::Starter)->payment_failed_at->toBeNull();
+        Mail::assertSent(TenantPaymentMail::class, fn ($mail) => $mail->reason === TenantPaymentMail::ENDED);
+        Mail::assertSent(TenantPaymentMail::class, 2);
+    });
+
+    it('tells the club when Stripe itself ends the subscription after a failed payment', function () {
+        subscriptionChanged(stripeSubscription());
+        $this->stripe->shouldReceive('invoice')->andReturn(stripeInvoice('open'));
+        $this->stripe->shouldReceive('subscription')->andReturn(stripeSubscription(status: 'canceled', overrides: [
+            'ended_at' => now()->getTimestamp(),
+            'cancellation_details' => ['reason' => 'payment_failed'],
+        ]));
+
+        stripeWebhook('invoice.payment_failed', ['id' => 'in_1'])->assertNoContent();
+        stripeWebhook('customer.subscription.deleted', ['id' => 'sub_a'])->assertNoContent();
+
+        expect($this->club->fresh()->plan)->toBe(Plan::Starter);
+        Mail::assertSent(TenantPaymentMail::class, 1);
         Mail::assertSent(TenantPaymentMail::class, fn ($mail) => $mail->reason === TenantPaymentMail::ENDED);
     });
 

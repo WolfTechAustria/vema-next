@@ -143,7 +143,7 @@ class PlanBilling
             if ($subscription->isLive()) {
                 $this->grant($tenant, $subscription);
             } elseif ($wasLive && $tenant->fresh()->liveSubscription() === null) {
-                $this->revoke($tenant);
+                $this->revoke($tenant, ($stripeSubscription['cancellation_details']['reason'] ?? null) === 'payment_failed');
             }
         });
     }
@@ -211,11 +211,20 @@ class PlanBilling
 
     /**
      * Abo beendet: weiter mit dem kostenlosen Paket, Daten bleiben erhalten.
+     * Liegt es an der Zahlung, erfährt es der Verein, egal ob VEMA oder Stripe
+     * das Abo beendet hat.
      */
-    private function revoke(Tenant $tenant): void
+    private function revoke(Tenant $tenant, bool $endedByStripeForPayment): void
     {
+        $isPaymentIssue = $endedByStripeForPayment || $tenant->payment_failed_at !== null;
+
         $tenant->fill(['plan' => Plan::Starter, 'payment_failed_at' => null])->save();
         $tenant->recordEvent('Abo beendet, weiter mit Paket Starter');
+
+        if ($isPaymentIssue) {
+            $this->mailAfterCommit($tenant->contact_email, new TenantPaymentMail($tenant, TenantPaymentMail::ENDED));
+            $this->notifyPlatform($tenant, 'Abo wegen Zahlungsverzug beendet', 'Die offene Rechnung bitte in Stripe prüfen und bei Bedarf stornieren.');
+        }
     }
 
     /**
@@ -383,9 +392,6 @@ class PlanBilling
         }
 
         $this->sync($this->stripe->cancelSubscription($subscription->stripe_id));
-
-        $this->mailAfterCommit($tenant->contact_email, new TenantPaymentMail($tenant->refresh(), TenantPaymentMail::ENDED));
-        $this->notifyPlatform($tenant, 'Abo wegen Zahlungsverzug beendet', 'Die offene Rechnung bitte in Stripe prüfen und bei Bedarf stornieren.');
 
         return true;
     }
