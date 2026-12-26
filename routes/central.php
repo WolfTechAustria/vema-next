@@ -3,6 +3,7 @@
 use App\Http\Controllers\Central\AdminLoginController;
 use App\Http\Controllers\Central\NewsFeedController;
 use App\Http\Controllers\Central\RegistrationController;
+use App\Http\Controllers\Central\StripeWebhookController;
 use App\Http\Controllers\Central\SupportLoginController;
 use App\Livewire\Central\Admin\Account;
 use App\Livewire\Central\Admin\News;
@@ -49,6 +50,9 @@ Route::domain(config('tenancy.platform_host'))->group(function () {
     Route::post('/registrieren/bestaetigen/{token}', [RegistrationController::class, 'verify'])
         ->middleware('throttle:10,1')
         ->name('central.register.verify.store');
+
+    // Meldungen von Stripe zur Bezahlung der Pakete (signiert).
+    Route::post('/stripe/webhook', StripeWebhookController::class)->name('central.stripe.webhook');
 
     // Plattform-Admin (Guard "platform").
     Route::prefix('admin')->group(function () {

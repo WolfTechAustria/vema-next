@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\ClubStatistic;
 use App\Models\FederationEvent;
 use App\Models\Tenant;
+use App\Models\TenantSubscriptionItem;
+use App\Services\Billing\PlanBilling;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -16,13 +18,19 @@ use RuntimeException;
  */
 class TenantDeleter
 {
-    public function __construct(private TenantManager $tenantManager) {}
+    public function __construct(
+        private TenantManager $tenantManager,
+        private PlanBilling $billing,
+    ) {}
 
     public function delete(Tenant $tenant): void
     {
         if ($this->tenantManager->current()?->is($tenant)) {
             throw new RuntimeException('Der aktive Verein kann nicht gelöscht werden.');
         }
+
+        // Zuerst, und bei einem Fehler Abbruch: sonst würde weiter abgebucht.
+        $this->billing->cancelAll($tenant);
 
         // Nie bestätigte Registrierungen haben noch keine Datenbank.
         if ($tenant->provisioned_at !== null) {
@@ -38,6 +46,10 @@ class TenantDeleter
 
         // Nicht auf ON DELETE CASCADE verlassen (SQLite ohne Fremdschlüssel).
         $tenant->domains()->delete();
+        TenantSubscriptionItem::query()->whereIn('subscription_id', $tenant->subscriptions()->select('id')->reorder())->delete();
+        $tenant->subscriptions()->delete();
+        // Zahlungen bleiben für die Buchhaltung des Betreibers.
+        $tenant->payments()->update(['tenant_id' => null]);
         $tenant->events()->delete();
         $tenant->clubMemberships()->delete();
         $tenant->federationMemberships()->delete();

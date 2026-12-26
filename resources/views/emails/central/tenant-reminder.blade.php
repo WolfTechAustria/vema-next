@@ -29,7 +29,7 @@
         </p>
 
         <p style="margin:0 0 16px 0;">
-            Wenn ihr weiterhin alle Funktionen nutzen wollt, antwortet einfach auf diese E-Mail oder wählt ein Paket auf unserer Website.
+            Wenn ihr weiterhin alle Funktionen nutzen wollt, antwortet einfach auf diese E-Mail oder bucht ein Paket.
         </p>
     @else
         <p style="margin:0 0 16px 0;">
@@ -39,7 +39,11 @@
         </p>
     @endif
 
-    @include('emails.central.partials.button', ['url' => config('tenancy.website_url').'/#preise', 'label' => 'Pakete ansehen'])
+    @if(app(\App\Services\Billing\PlanBilling::class)->isAvailable())
+        @include('emails.central.partials.button', ['url' => $tenant->billingUrl(), 'label' => 'Paket buchen'])
+    @else
+        @include('emails.central.partials.button', ['url' => config('tenancy.website_url').'/#preise', 'label' => 'Pakete ansehen'])
+    @endif
 
     <p style="margin:0; font-size:13px; color:#6b7280;">
         Zu eurem Verein: <a href="{{ $tenant->url() }}/login" style="color:#6b7280;">{{ $tenant->host() }}</a>

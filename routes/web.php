@@ -26,6 +26,7 @@ use App\Http\Controllers\MembershipFeePrescriptionController;
 use App\Http\Controllers\SepaDebitController;
 use App\Http\Controllers\UserManualController;
 use App\Livewire\Admin\Settings\Application as ApplicationSettings;
+use App\Livewire\Admin\Settings\Billing;
 use App\Livewire\Admin\Settings\BoardFunctions;
 use App\Livewire\Admin\Settings\Documents;
 use App\Livewire\Admin\Settings\Federations;
@@ -423,6 +424,11 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
         ->middleware('admin')
         ->middleware('feature:sepa_direct_debit')
         ->name('admin.settings.sepa');
+
+    // Paket buchen und bezahlen (nur Plattformbetrieb).
+    Route::livewire('/settings/billing', Billing::class)
+        ->middleware('admin')
+        ->name('admin.settings.billing');
 
     Route::livewire('/settings/federations', Federations::class)
         ->middleware('admin')

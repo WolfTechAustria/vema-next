@@ -170,6 +170,46 @@
                     <li>{{ $limitCase->label() }}: <strong>{{ $limitCase->format($tenant->limit($limitCase)) }}</strong></li>
                 @endforeach
             </ul>
+
+            @if($subscription || $payments->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200 pt-4 text-sm">
+                    <h3 class="font-semibold">Bezahlung über Stripe</h3>
+
+                    @if($subscription)
+                        <p class="mt-1 text-slate-600">
+                            {{ $subscription->plan?->label() ?? 'Unbekanntes Paket' }}, {{ $subscription->billing_interval?->label() ?? '–' }}.
+                            @if($subscription->ends_at)
+                                Gekündigt, läuft bis <strong>{{ $subscription->ends_at->format('d.m.Y') }}</strong>.
+                            @elseif($subscription->nextPaymentAt())
+                                Nächste Abbuchung am <strong>{{ $subscription->nextPaymentAt()->format('d.m.Y') }}</strong>.
+                            @endif
+                        </p>
+
+                        @if($tenant->payment_failed_at)
+                            <p class="mt-1 font-medium text-red-700">
+                                Zahlung offen seit {{ $tenant->payment_failed_at->format('d.m.Y') }}, Rückfall auf Starter am {{ $tenant->paymentGraceEndsAt()->format('d.m.Y') }}.
+                            </p>
+                        @endif
+
+                        <p class="mt-1 text-amber-700">
+                            Ein hier von Hand geändertes Paket oder Lizenzdatum überschreibt das Abo bei der nächsten Meldung von Stripe. Eine verlängerte Testphase verschiebt die Abbuchung nicht.
+                        </p>
+                    @else
+                        <p class="mt-1 text-slate-600">Kein laufendes Abo.</p>
+                    @endif
+
+                    @if($payments->isNotEmpty())
+                        <ul class="mt-3 divide-y divide-slate-100">
+                            @foreach($payments as $payment)
+                                <li wire:key="payment-{{ $payment->id }}" class="flex flex-wrap justify-between gap-2 py-1.5">
+                                    <span>{{ $payment->paid_at->format('d.m.Y') }}@if(! $payment->emailed_at) <span class="text-red-700">(E-Mail nicht gesendet)</span>@endif</span>
+                                    <span>{{ \App\Models\BillingPayment::euro($payment->gross_cents) }} brutto</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endif
         </section>
 
         <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

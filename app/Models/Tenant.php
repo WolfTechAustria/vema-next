@@ -7,12 +7,14 @@ use App\Enums\FederationMembershipStatus;
 use App\Enums\Limit;
 use App\Enums\Plan;
 use App\Enums\TenantStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Laravel\Cashier\Billable;
 
 /**
  * Ein Verein auf der Plattform (nur TENANCY_MODE=multi). Liegt als eines von
@@ -21,7 +23,7 @@ use Illuminate\Support\Facades\Log;
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
-    use HasFactory;
+    use Billable, HasFactory;
 
     protected $connection = 'landlord';
 
@@ -42,6 +44,7 @@ class Tenant extends Model
             'plan' => Plan::class,
             'requested_plan' => Plan::class,
             'trial_ends_at' => 'datetime',
+            'payment_failed_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'provisioned_at' => 'datetime',
             'feature_overrides' => 'array',
@@ -121,6 +124,49 @@ class Tenant extends Model
         }
 
         return (int) now()->startOfDay()->diffInDays($this->trial_ends_at->copy()->startOfDay());
+    }
+
+    /**
+     * Laufendes Stripe-Abo, auch während der Nachfrist und nach einer
+     * Kündigung bis zum Ende der bezahlten Laufzeit.
+     */
+    public function liveSubscription(): ?TenantSubscription
+    {
+        return $this->subscriptions()
+            ->whereIn('stripe_status', TenantSubscription::LIVE_STATUSES)
+            ->first();
+    }
+
+    /**
+     * Ende der Nachfrist nach einer fehlgeschlagenen Abbuchung, sonst null.
+     */
+    public function paymentGraceEndsAt(): ?CarbonInterface
+    {
+        return $this->payment_failed_at?->copy()->addDays((int) config('billing.grace_days'));
+    }
+
+    /**
+     * Buchungsseite des Vereins (Link in E-Mails).
+     */
+    public function billingUrl(): string
+    {
+        return $this->url().route('admin.settings.billing', absolute: false);
+    }
+
+    /**
+     * E-Mail-Adresse des Vereins für Laravel Cashier.
+     */
+    public function stripeEmail(): ?string
+    {
+        return $this->contact_email;
+    }
+
+    /**
+     * @return HasMany<BillingPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(BillingPayment::class);
     }
 
     /**

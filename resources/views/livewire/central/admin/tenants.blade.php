@@ -78,6 +78,11 @@
                             @if($tenant->hasCustomizations())
                                 <span class="text-xs text-amber-700">· individuell</span>
                             @endif
+                            @if($tenant->payment_failed_at)
+                                <span class="text-xs font-medium text-red-700">· Zahlung offen</span>
+                            @elseif($subscription = $tenant->subscriptions->first())
+                                <span class="text-xs text-emerald-700">· {{ $subscription->billing_interval?->label() ?? 'Abo' }}</span>
+                            @endif
                         </td>
                         <td class="px-4 py-3">{{ $tenant->trial_ends_at?->format('d.m.Y') ?? '–' }}</td>
                         <td class="px-4 py-3">{{ $tenant->license_valid_until?->format('d.m.Y') ?? 'unbegrenzt' }}</td>

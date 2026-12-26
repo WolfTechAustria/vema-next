@@ -632,6 +632,8 @@ class TenantDetail extends Component
                 $this->limitWarning(fn (Limit $limit) => $tenant->limit($limit), $usage, 'aktuell'),
                 $tenant->isOnTrial() ? $this->limitWarning($limitAfterTrial, $usage, 'nach der Testphase') : null,
             ]),
+            'subscription' => $tenant->liveSubscription(),
+            'payments' => $tenant->payments()->latest('paid_at')->limit(12)->get(),
             'domains' => $tenant->domains()->orderBy('domain')->get(),
             'clubMemberships' => $tenant->clubMemberships()->with('club')->get(),
             'federationMemberships' => $tenant->federationMemberships()->with('federation')->get(),
