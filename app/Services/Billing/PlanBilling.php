@@ -371,7 +371,8 @@ class PlanBilling
 
     /**
      * Nachfrist abgelaufen: Abo beenden, weiter mit Starter. Hat der Verein
-     * inzwischen bezahlt, wird nur der Stand übernommen.
+     * inzwischen bezahlt, wird nur der Stand übernommen; ist eine Zahlung noch
+     * unterwegs, wird ihr Ergebnis abgewartet.
      *
      * @return bool ob das Abo beendet wurde
      */
@@ -388,6 +389,10 @@ class PlanBilling
         $this->syncSubscription($subscription->stripe_id);
 
         if ($tenant->refresh()->payment_failed_at === null || $tenant->liveSubscription() === null) {
+            return false;
+        }
+
+        if ($this->stripe->hasPendingPayment($subscription->stripe_id)) {
             return false;
         }
 

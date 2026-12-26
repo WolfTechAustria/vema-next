@@ -365,6 +365,7 @@ describe('payments', function () {
     it('falls back to Starter after 14 days, not earlier', function () {
         subscriptionChanged(stripeSubscription());
         failPayment();
+        $this->stripe->shouldReceive('hasPendingPayment')->with('sub_a')->andReturnFalse();
         $this->stripe->shouldReceive('cancelSubscription')->once()->with('sub_a')->andReturn(stripeSubscription(status: 'canceled'));
 
         $this->travel(13)->days();
@@ -377,6 +378,24 @@ describe('payments', function () {
         expect($this->club->fresh())->plan->toBe(Plan::Starter)->payment_failed_at->toBeNull();
         Mail::assertSent(TenantPaymentMail::class, fn ($mail) => $mail->reason === TenantPaymentMail::ENDED);
         Mail::assertSent(TenantPaymentMail::class, 2);
+    });
+
+    it('waits for a payment that is still being processed after 14 days', function () {
+        subscriptionChanged(stripeSubscription());
+        failPayment();
+        $this->travel(15)->days();
+
+        $this->stripe->shouldReceive('hasPendingPayment')->with('sub_a')->andReturn(true, false);
+        $this->artisan('tenants:enforce-payments')->assertSuccessful();
+
+        $this->stripe->shouldNotHaveReceived('cancelSubscription');
+        expect($this->club->fresh()->plan)->toBe(Plan::Verein);
+
+        // Auch diese Zahlung ist gescheitert.
+        $this->stripe->shouldReceive('cancelSubscription')->once()->with('sub_a')->andReturn(stripeSubscription(status: 'canceled'));
+        $this->artisan('tenants:enforce-payments')->assertSuccessful();
+
+        expect($this->club->fresh()->plan)->toBe(Plan::Starter);
     });
 
     it('tells the club when Stripe itself ends the subscription after a failed payment', function () {

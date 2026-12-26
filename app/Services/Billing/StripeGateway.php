@@ -113,6 +113,31 @@ class StripeGateway
     }
 
     /**
+     * Ist für das Abo noch eine Zahlung unterwegs? SEPA-Lastschriften brauchen
+     * mehrere Werktage, die Rechnung bleibt so lange offen.
+     */
+    public function hasPendingPayment(string $subscriptionId): bool
+    {
+        $openInvoices = $this->client()->invoices->all(['subscription' => $subscriptionId, 'status' => 'open', 'limit' => 100]);
+
+        foreach ($openInvoices->autoPagingIterator() as $invoice) {
+            $payments = $this->client()->invoicePayments->all([
+                'invoice' => $invoice->id,
+                'limit' => 100,
+                'expand' => ['data.payment.payment_intent'],
+            ]);
+
+            foreach ($payments->autoPagingIterator() as $payment) {
+                if (($payment->payment->payment_intent->status ?? null) === 'processing') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Zahlungsart des Abos, z. B. "card" oder "sepa_debit".
      */
     public function paymentMethodType(string $subscriptionId): ?string

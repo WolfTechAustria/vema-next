@@ -125,6 +125,20 @@ it('opens the payment page with tax, both payment methods and a later first paym
         ->and($session['success_url'])->toBe('https://a.test/ok');
 });
 
+it('recognizes a payment that is still being processed', function (string $status, bool $isPending) {
+    $this->http->objects['/v1/invoices'] = [['id' => 'in_1', 'object' => 'invoice']];
+    $this->http->objects['/v1/invoice_payments'] = [[
+        'id' => 'inpay_1',
+        'object' => 'invoice_payment',
+        'payment' => ['type' => 'payment_intent', 'payment_intent' => ['id' => 'pi_1', 'object' => 'payment_intent', 'status' => $status]],
+    ]];
+
+    expect(app(StripeGateway::class)->hasPendingPayment('sub_a'))->toBe($isPending);
+})->with([
+    'on its way' => ['processing', true],
+    'failed' => ['requires_payment_method', false],
+]);
+
 it('explains what to do when the prices are missing', function () {
     $tenant = createTenantWithDatabase('verein-a', 'Verein A', ['stripe_id' => 'cus_a']);
 
