@@ -7,7 +7,6 @@ use App\Models\Honor;
 use App\Models\Member;
 use App\Models\MemberHonor;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -83,9 +82,8 @@ it('does not touch honors of other members', function () {
         ->set('honorName', 'Jubiläum 25 Jahre')
         ->call('saveHonor');
 
-    expect(fn () => Livewire::test(MembersShow::class, ['member' => $this->anna])
-        ->call('removeHonor', MemberHonor::query()->sole()->memberHonorID))
-        ->toThrow(ModelNotFoundException::class);
+    Livewire::test(MembersShow::class, ['member' => $this->anna])
+        ->call('removeHonor', MemberHonor::query()->sole()->memberHonorID)->assertNotFound();
 });
 
 it('filters the member list by honor', function () {

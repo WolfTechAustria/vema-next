@@ -13,7 +13,6 @@ use App\Models\MembershipFeeEntry;
 use App\Models\MembershipFeePrescription;
 use App\Models\MembershipFeeYear;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -120,8 +119,7 @@ describe('staff', function () {
         $other = Member::create(['gender' => 'm', 'name' => 'Max', 'surname' => 'Muster', 'active' => 1]);
         $foreignFile = storedMemberFile($other);
 
-        expect(fn () => Livewire::test(Files::class, ['member' => $this->member])->call('deleteFile', $foreignFile->fileID))
-            ->toThrow(ModelNotFoundException::class);
+        Livewire::test(Files::class, ['member' => $this->member])->call('deleteFile', $foreignFile->fileID)->assertNotFound();
 
         Storage::disk('local')->assertExists($foreignFile->file_path);
     });
