@@ -59,7 +59,7 @@
                 </p>
             @endunless
         </section>
-    @else
+    @elseif($result !== 'ok')
         <form wire:submit="book" class="max-w-4xl space-y-5">
             <fieldset>
                 <legend class="sr-only">Abrechnung</legend>

@@ -440,6 +440,13 @@ describe('booking page', function () {
             ->assertRedirect('https://checkout.stripe.test/1');
     });
 
+    it('hides the form until the booking is confirmed', function () {
+        billingPage($this->club)
+            ->set('result', 'ok')
+            ->assertSee('Die Bestätigung des Zahlungsanbieters ist unterwegs')
+            ->assertDontSee('Weiter zur Bezahlung');
+    });
+
     it('charges immediately when the trial ends within two days', function () {
         $this->club->update(['trial_ends_at' => now()->addDay()]);
 
