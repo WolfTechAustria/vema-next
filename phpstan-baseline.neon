@@ -3694,12 +3694,6 @@ parameters:
 			path: app/Services/BankStatements/PaymentMatcher.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isLive\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/Billing/PlanBilling.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\|string\)\: mixed\)\|null, Closure\(string\)\: App\\Enums\\Plan given\.$#'
 			identifier: argument.type
 			count: 1

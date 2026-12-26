@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Hinweis an den Plattform-Betreiber (neue Registrierung, Einrichtung).
+ * Hinweis an den Plattform-Betreiber (Registrierung, Einrichtung, Paket).
  */
 class PlatformNotificationMail extends Mailable
 {
@@ -20,6 +20,7 @@ class PlatformNotificationMail extends Mailable
         public Tenant $tenant,
         public string $event,
         public ?string $details = null,
+        public bool $isWarning = true,
     ) {}
 
     public function envelope(): Envelope

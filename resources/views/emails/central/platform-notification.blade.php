@@ -12,7 +12,7 @@
     </table>
 
     @if($details)
-        <p style="margin:16px 0 0 0; padding:12px; background:#fef2f2; border-radius:6px; font-size:13px; color:#991b1b;">
+        <p style="margin:16px 0 0 0; padding:12px; background:{{ $isWarning ? '#fef2f2' : '#f3f4f6' }}; border-radius:6px; font-size:13px; color:{{ $isWarning ? '#991b1b' : '#374151' }};">
             {{ $details }}
         </p>
     @endif

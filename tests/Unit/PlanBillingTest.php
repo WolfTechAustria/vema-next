@@ -150,6 +150,16 @@ function failPayment(): void
 }
 
 /**
+ * Betreffe der Hinweise an den Betreiber in der Reihenfolge des Versands.
+ *
+ * @return list<string>
+ */
+function platformNotifications(): array
+{
+    return Mail::sent(PlatformNotificationMail::class)->map(fn (PlatformNotificationMail $mail) => $mail->event)->values()->all();
+}
+
+/**
  * Als Admin im Verein anmelden und die Buchungsseite testen.
  */
 function billingPage(Tenant $tenant, string $role = 'admin')
@@ -270,6 +280,48 @@ describe('plan', function () {
     });
 });
 
+describe('platform notifications', function () {
+    it('reports a booking once', function () {
+        subscriptionChanged(stripeSubscription('verein'));
+        subscriptionChanged(stripeSubscription('verein'));
+
+        expect(platformNotifications())->toBe(['Paket gebucht']);
+        Mail::assertSent(PlatformNotificationMail::class, function (PlatformNotificationMail $mail) {
+            $mail->assertHasTo('betreiber@vemat.test');
+            $mail->assertSeeInHtml('Verein, jährlich');
+            $mail->assertSeeInHtml('Die Abbuchung beginnt sofort');
+
+            return true;
+        });
+    });
+
+    it('names the first payment of a booking during the trial', function () {
+        subscriptionChanged(stripeSubscription('basis', 'trialing', ['trial_end' => now()->addDays(20)->getTimestamp()], 'monthly'));
+
+        Mail::assertSent(PlatformNotificationMail::class, fn ($mail) => $mail->event === 'Paket gebucht'
+            && $mail->details === 'Basis, monatlich. Die Testphase läuft noch, die erste Abbuchung erfolgt am 30.01.2027.');
+    });
+
+    it('reports a change of plan or interval', function () {
+        subscriptionChanged(stripeSubscription('basis', interval: 'monthly'));
+        subscriptionChanged(stripeSubscription('basis', interval: 'yearly'));
+        subscriptionChanged(stripeSubscription('verein', interval: 'yearly'));
+
+        expect(platformNotifications())->toBe(['Paket gebucht', 'Paket gewechselt', 'Paket gewechselt']);
+        Mail::assertSent(PlatformNotificationMail::class, fn ($mail) => $mail->details === 'Bisher Basis, jährlich, jetzt Verein, jährlich.');
+    });
+
+    it('reports a cancellation and its withdrawal', function () {
+        subscriptionChanged(stripeSubscription());
+        subscriptionChanged(stripeSubscription(overrides: ['cancel_at_period_end' => true]));
+        subscriptionChanged(stripeSubscription(overrides: ['cancel_at_period_end' => true]));
+        subscriptionChanged(stripeSubscription());
+
+        expect(platformNotifications())->toBe(['Paket gebucht', 'Paket gekündigt', 'Kündigung zurückgenommen']);
+        Mail::assertSent(PlatformNotificationMail::class, fn ($mail) => str_contains($mail->details, 'läuft noch bis 10.01.2028'));
+    });
+});
+
 describe('payments', function () {
     it('sends the invoice data once', function () {
         $this->stripe->shouldReceive('subscription')->andReturn(stripeSubscription());
@@ -279,7 +331,7 @@ describe('payments', function () {
         stripeWebhook('invoice.paid', ['id' => 'in_1'])->assertNoContent();
         stripeWebhook('invoice.paid', ['id' => 'in_1'])->assertNoContent();
 
-        Mail::assertSentCount(1);
+        Mail::assertSent(BillingPaymentMail::class, 1);
         Mail::assertSent(BillingPaymentMail::class, function (BillingPaymentMail $mail) {
             $mail->assertHasTo('betreiber@vemat.test');
             $mail->assertSeeInHtml('Dorfstraße 1');
