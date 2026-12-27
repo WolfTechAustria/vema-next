@@ -32,6 +32,8 @@
                 <a href="{{ route('central.admin.tenants') }}" wire:navigate @class(['hover:text-slate-900', 'font-semibold text-slate-900' => request()->routeIs('central.admin.tenants*'), 'text-slate-500' => ! request()->routeIs('central.admin.tenants*')])>Vereine</a>
                 <a href="{{ route('central.admin.plans') }}" wire:navigate @class(['hover:text-slate-900', 'font-semibold text-slate-900' => request()->routeIs('central.admin.plans'), 'text-slate-500' => ! request()->routeIs('central.admin.plans')])>Pakete</a>
                 <a href="{{ route('central.admin.news') }}" wire:navigate @class(['hover:text-slate-900', 'font-semibold text-slate-900' => request()->routeIs('central.admin.news'), 'text-slate-500' => ! request()->routeIs('central.admin.news')])>Neuigkeiten</a>
+                @php($openWithdrawals = \App\Models\ContractWithdrawal::query()->whereNull('processed_at')->count())
+                <a href="{{ route('central.admin.withdrawals') }}" wire:navigate @class(['hover:text-slate-900', 'font-semibold text-slate-900' => request()->routeIs('central.admin.withdrawals'), 'text-slate-500' => ! request()->routeIs('central.admin.withdrawals')])>Widerrufe @if($openWithdrawals > 0)<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">{{ $openWithdrawals }}</span>@endif</a>
             </nav>
         </div>
 

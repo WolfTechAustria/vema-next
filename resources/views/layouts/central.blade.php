@@ -33,6 +33,8 @@
         <a href="{{ config('tenancy.website_url') }}/impressum.html" class="hover:text-slate-800">Impressum</a>
         ·
         <a href="{{ config('tenancy.website_url') }}/datenschutz.html" class="hover:text-slate-800">Datenschutz</a>
+        ·
+        <a href="{{ route('central.withdrawal') }}" class="font-medium underline hover:text-slate-800">Vertrag widerrufen</a>
     </p>
 
 </div>

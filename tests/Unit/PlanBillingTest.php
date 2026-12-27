@@ -613,3 +613,48 @@ it('does not remind clubs about the end of the trial when they have booked', fun
 
     Mail::assertSent(TenantReminderMail::class, 1);
 });
+
+describe('renewal reminder', function () {
+    beforeEach(function () {
+        $this->remindedClubs = function (): int {
+            $this->artisan('tenants:send-reminders')->assertSuccessful();
+
+            return Mail::sent(TenantReminderMail::class)->count();
+        };
+
+        subscriptionChanged(stripeSubscription());
+        $this->subscription = $this->club->liveSubscription();
+        $this->subscription->update(['current_period_end' => now()->addDays(31)->endOfDay()]);
+    });
+
+    it('is sent once per term, 30 days before a yearly plan renews', function () {
+        expect(($this->remindedClubs)())->toBe(0);
+
+        $this->travel(1)->days();
+        expect(($this->remindedClubs)())->toBe(1);
+
+        Mail::assertSent(TenantReminderMail::class, function (TenantReminderMail $mail) {
+            $mail->assertSeeInHtml($this->subscription->current_period_end->format('d.m.Y'));
+            $mail->assertSeeInHtml('Paket verwalten');
+
+            return $mail->hasTo('kassier@verein-a.test') && $mail->reminder === TenantReminderMail::RENEWAL;
+        });
+
+        $this->travel(1)->days();
+        expect(($this->remindedClubs)())->toBe(1);
+
+        $this->subscription->update(['current_period_end' => $this->subscription->current_period_end->addYear()]);
+        $this->travelTo($this->subscription->current_period_end->subDays(20));
+        expect(($this->remindedClubs)())->toBe(2);
+    });
+
+    it('is not sent for monthly, canceled or not yet paid plans', function (array $attributes) {
+        $this->subscription->update(['current_period_end' => now()->addDays(10), ...$attributes]);
+
+        expect(($this->remindedClubs)())->toBe(0);
+    })->with([
+        'monthly' => [['billing_interval' => 'monthly']],
+        'canceled' => [['ends_at' => '2027-01-20 10:00:00']],
+        'still on trial' => [['stripe_status' => 'trialing']],
+    ]);
+});

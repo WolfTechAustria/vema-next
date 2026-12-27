@@ -33,6 +33,7 @@ class TenantSubscription extends Subscription
         'ends_at' => 'datetime',
         'quantity' => 'integer',
         'trial_ends_at' => 'datetime',
+        'renewal_reminded_for' => 'datetime',
     ];
 
     /**

@@ -129,4 +129,9 @@
             </div>
         </form>
     @endif
+
+    <p class="max-w-4xl text-sm text-slate-600">
+        Verbraucher können ein online gebuchtes Paket binnen 14 Tagen ohne Angabe von Gründen widerrufen:
+        <a href="{{ route('central.withdrawal', ['verein' => $tenant->host()]) }}" target="_blank" rel="noopener" class="font-semibold text-slate-900 underline">Vertrag widerrufen</a>
+    </p>
 </div>

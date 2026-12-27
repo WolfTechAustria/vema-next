@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ClubStatistic;
+use App\Models\ContractWithdrawal;
 use App\Models\FederationEvent;
 use App\Models\Tenant;
 use App\Models\TenantSubscriptionItem;
@@ -50,6 +51,7 @@ class TenantDeleter
         $tenant->subscriptions()->delete();
         // Zahlungen bleiben für die Buchhaltung des Betreibers.
         $tenant->payments()->update(['tenant_id' => null]);
+        ContractWithdrawal::query()->where('tenant_id', $tenant->id)->update(['tenant_id' => null]);
         $tenant->events()->delete();
         $tenant->clubMemberships()->delete();
         $tenant->federationMemberships()->delete();

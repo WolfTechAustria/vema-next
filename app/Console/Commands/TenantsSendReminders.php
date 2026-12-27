@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\BillingInterval;
 use App\Enums\TenantStatus;
 use App\Mail\Central\TenantReminderMail;
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
 use App\Services\TenantManager;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
@@ -12,9 +14,14 @@ use Throwable;
 
 class TenantsSendReminders extends Command
 {
+    /**
+     * So viele Tage vor der Verlängerung eines Jahrespakets wird erinnert.
+     */
+    private const RENEWAL_DAYS = 30;
+
     protected $signature = 'tenants:send-reminders';
 
-    protected $description = 'Erinnert Vereine an das Ende der Testphase und den Ablauf der Lizenz (TENANCY_MODE=multi)';
+    protected $description = 'Erinnert Vereine an das Ende der Testphase, den Ablauf der Lizenz und die Verlängerung von Jahrespaketen (TENANCY_MODE=multi)';
 
     public function handle(TenantManager $tenantManager): int
     {
@@ -36,21 +43,18 @@ class TenantsSendReminders extends Command
                 'trial_reminder' => $this->trialReminderFor($tenant),
                 'license_reminder' => $this->licenseReminderFor($tenant),
             ] as $column => $reminder) {
-                if ($reminder === null) {
-                    continue;
-                }
-
-                try {
-                    Mail::to($tenant->contact_email)->send(new TenantReminderMail($tenant, $reminder));
-                } catch (Throwable $exception) {
-                    report($exception);
-                    $this->components->error("{$tenant->slug}: {$exception->getMessage()}");
-
+                if ($reminder === null || ! $this->send($tenant, $reminder)) {
                     continue;
                 }
 
                 $tenant->forceFill([$column => $reminder])->save();
-                $this->line("{$tenant->slug}: {$reminder}");
+                $sent++;
+            }
+
+            $renewing = $this->renewingSubscriptionOf($tenant);
+
+            if ($renewing !== null && $this->send($tenant, TenantReminderMail::RENEWAL)) {
+                $renewing->update(['renewal_reminded_for' => $renewing->current_period_end]);
                 $sent++;
             }
         }
@@ -58,6 +62,42 @@ class TenantsSendReminders extends Command
         $this->info("{$sent} Erinnerung(en) verschickt.");
 
         return self::SUCCESS;
+    }
+
+    private function send(Tenant $tenant, string $reminder): bool
+    {
+        try {
+            Mail::to($tenant->contact_email)->send(new TenantReminderMail($tenant, $reminder));
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->components->error("{$tenant->slug}: {$exception->getMessage()}");
+
+            return false;
+        }
+
+        $this->line("{$tenant->slug}: {$reminder}");
+
+        return true;
+    }
+
+    /**
+     * Jahrespaket, das sich demnächst verlängert — je Laufzeit nur einmal.
+     */
+    private function renewingSubscriptionOf(Tenant $tenant): ?TenantSubscription
+    {
+        $subscription = $tenant->liveSubscription();
+
+        // Bei "trialing" steht die erste Zahlung an, keine Verlängerung.
+        if ($subscription?->stripe_status !== 'active'
+            || $subscription->billing_interval !== BillingInterval::Yearly
+            || $subscription->ends_at !== null
+            || $subscription->current_period_end === null
+            || ! $subscription->current_period_end->isBetween(now(), now()->addDays(self::RENEWAL_DAYS)->endOfDay())
+            || $subscription->renewal_reminded_for?->equalTo($subscription->current_period_end)) {
+            return null;
+        }
+
+        return $subscription;
     }
 
     /**
