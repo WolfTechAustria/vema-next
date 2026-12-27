@@ -10,11 +10,13 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Erinnerung an Testende bzw. Lizenzablauf (Stufen siehe tenants:send-reminders).
+ * Erinnerung an Testende, Lizenzablauf bzw. Verlängerung (Stufen siehe tenants:send-reminders).
  */
 class TenantReminderMail extends Mailable
 {
     use Queueable, SerializesModels;
+
+    public const RENEWAL = 'renewal';
 
     public function __construct(
         public Tenant $tenant,
@@ -29,6 +31,7 @@ class TenantReminderMail extends Mailable
                 'trial-1' => 'Eure VEMA-Testphase endet morgen',
                 'trial-ended' => 'Eure VEMA-Testphase ist beendet',
                 'license-30' => 'Eure VEMA-Lizenz läuft in einem Monat ab',
+                self::RENEWAL => 'Euer VEMA-Jahrespaket verlängert sich bald',
                 default => 'Eure VEMA-Lizenz läuft bald ab',
             }.' — '.$this->tenant->name,
         );
@@ -38,6 +41,7 @@ class TenantReminderMail extends Mailable
     {
         return new Content(
             view: 'emails.central.tenant-reminder',
+            with: ['subscription' => $this->reminder === self::RENEWAL ? $this->tenant->liveSubscription() : null],
         );
     }
 }

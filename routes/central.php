@@ -11,8 +11,10 @@ use App\Livewire\Central\Admin\News;
 use App\Livewire\Central\Admin\Plans;
 use App\Livewire\Central\Admin\TenantDetail;
 use App\Livewire\Central\Admin\Tenants;
+use App\Livewire\Central\Admin\Withdrawals;
 use App\Livewire\Central\FindClub;
 use App\Livewire\Central\Register;
+use App\Livewire\Central\Withdrawal;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -59,6 +61,9 @@ Route::domain(config('tenancy.platform_host'))->group(function () {
         ->middleware('throttle:10,1')
         ->name('central.restore.store');
 
+    // Vertrag online widerrufen, bewusst ohne Anmeldung.
+    Route::livewire('/widerruf', Withdrawal::class)->name('central.withdrawal');
+
     // Meldungen von Stripe zur Bezahlung der Pakete (signiert).
     Route::post('/stripe/webhook', StripeWebhookController::class)->name('central.stripe.webhook');
 
@@ -82,6 +87,8 @@ Route::domain(config('tenancy.platform_host'))->group(function () {
             Route::livewire('/pakete', Plans::class)->name('central.admin.plans');
 
             Route::livewire('/neuigkeiten', News::class)->name('central.admin.news');
+
+            Route::livewire('/widerrufe', Withdrawals::class)->name('central.admin.withdrawals');
 
             Route::livewire('/konto', Account::class)->name('central.admin.account');
         });

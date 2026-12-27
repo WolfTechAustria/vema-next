@@ -1332,7 +1332,7 @@ VEMA erledigt einige Aufgaben selbstständig:
 | **Testdaten zurücksetzen** | nachts (Standard 3:00 Uhr) | nur wenn in den Einstellungen „Jede Nacht automatisch“ gewählt ist |
 | **Zahlungsverzug prüfen** | täglich 7:30 Uhr (nur vemat.at) | 14 Tage nach einer fehlgeschlagenen Abbuchung gilt das Paket Starter (Kapitel 15.4) |
 | **Gelöschte Vereine entfernen** | täglich 4:15 Uhr (nur vemat.at) | 14 Tage nach dem Löschantrag werden alle Daten des Vereins endgültig gelöscht (Kapitel 15.6) |
-| **Hinweise zu Testphase und Lizenz** | täglich (nur vemat.at) | E-Mail an die Kontaktadresse des Vereins vor Ende der Testphase bzw. vor Ablauf der Lizenz (Kapitel 15.3) |
+| **Hinweise zu Testphase, Lizenz und Verlängerung** | täglich (nur vemat.at) | E-Mail an die Kontaktadresse des Vereins vor Ende der Testphase, vor Ablauf der Lizenz bzw. 30 Tage vor der Verlängerung eines Jahrespakets (Kapitel 15.3 und 15.4) |
 
 Alle von VEMA versendeten E-Mails werden zusätzlich im **„Gesendet“-Ordner** des Vereinspostfachs abgelegt, sodass der Schriftverkehr vollständig nachvollziehbar bleibt (Einrichtung siehe Kapitel 12.2).
 
@@ -1402,6 +1402,10 @@ Das Paket ist kurz danach freigeschaltet. Buchen Sie während der Testphase, lä
 - Ein **größeres Paket** gilt sofort und wird anteilig verrechnet.
 - Ein **kleineres Paket** gilt ab dem Ende der bezahlten Laufzeit.
 - Eine **Kündigung** gilt ab dem Ende der bezahlten Laufzeit. Danach geht es im kostenlosen Paket Starter weiter, alle Daten bleiben erhalten.
+
+**Jahrespakete** verlängern sich um ein weiteres Jahr, wenn Sie nicht kündigen. 30 Tage vorher erinnern wir die Kontaktadresse des Vereins per E-Mail daran.
+
+**Vertrag widerrufen:** Verbraucher können ein online gebuchtes Paket binnen 14 Tagen ohne Angabe von Gründen widerrufen. Der Link **Vertrag widerrufen** steht unten auf der Seite „Paket & Bezahlung“ und auf den Seiten von app.vemat.at; eine Anmeldung ist dafür nicht nötig. Prüfen Sie Ihre Angaben und klicken Sie **Widerruf bestätigen**. Den Eingang bestätigen wir sofort per E-Mail.
 
 **Abbuchung fehlgeschlagen?** Der Verein erhält eine E-Mail und Admins sehen einen Hinweis in VEMA. Sie haben **14 Tage** Zeit, die Zahlungsart zu prüfen. Danach gilt das Paket Starter, bis Sie wieder ein Paket buchen.
 

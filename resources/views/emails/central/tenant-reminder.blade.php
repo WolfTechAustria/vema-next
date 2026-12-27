@@ -1,13 +1,26 @@
 @extends('emails.central.layout')
 
-@section('title', str_starts_with($reminder, 'trial') ? 'Eure Testphase' : 'Eure Lizenz')
+@section('title', match (true) {
+    $subscription !== null => 'Euer Jahrespaket',
+    str_starts_with($reminder, 'trial') => 'Eure Testphase',
+    default => 'Eure Lizenz',
+})
 
 @section('content')
     <p style="margin:0 0 16px 0;">
         Hallo {{ $tenant->contact_name }},
     </p>
 
-    @if($reminder === 'trial-ended')
+    @if($subscription)
+        <p style="margin:0 0 16px 0;">
+            das Jahrespaket <strong>{{ $subscription->plan?->label() ?? $tenant->plan->label() }}</strong> von <strong>{{ $tenant->name }}</strong> läuft bis
+            <strong>{{ $subscription->current_period_end->format('d.m.Y') }}</strong>. Danach verlängert es sich automatisch um ein weiteres Jahr und der Betrag wird abgebucht. Habt ihr bereits einen Paketwechsel vorgemerkt, gilt ab dann das neue Paket.
+        </p>
+
+        <p style="margin:0 0 16px 0;">
+            <strong>Ihr möchtet nicht verlängern?</strong> Dann kündigt bitte vor diesem Tag in VEMA unter „Einstellungen → Paket &amp; Bezahlung“. Danach geht es im kostenlosen Paket Starter weiter, eure Daten bleiben erhalten. Sonst müsst ihr nichts tun.
+        </p>
+    @elseif($reminder === 'trial-ended')
         <p style="margin:0 0 16px 0;">
             die kostenlose Testphase von <strong>{{ $tenant->name }}</strong> ist am
             {{ $tenant->trial_ends_at->format('d.m.Y') }} zu Ende gegangen. Ihr arbeitet jetzt im Paket
@@ -39,7 +52,9 @@
         </p>
     @endif
 
-    @if(app(\App\Services\Billing\PlanBilling::class)->isAvailable())
+    @if($subscription)
+        @include('emails.central.partials.button', ['url' => $tenant->billingUrl(), 'label' => 'Paket verwalten'])
+    @elseif(app(\App\Services\Billing\PlanBilling::class)->isAvailable())
         @include('emails.central.partials.button', ['url' => $tenant->billingUrl(), 'label' => 'Paket buchen'])
     @else
         @include('emails.central.partials.button', ['url' => config('tenancy.website_url').'/#preise', 'label' => 'Pakete ansehen'])
