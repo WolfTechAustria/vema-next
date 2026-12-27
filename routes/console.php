@@ -65,6 +65,11 @@ if (config('tenancy.mode') === 'multi') {
         ->dailyAt('04:00')
         ->withoutOverlapping();
 
+    // Vereine nach Ablauf der Wiederherstellungsfrist endgültig löschen
+    Schedule::command('tenants:prune-deleted')
+        ->dailyAt('04:15')
+        ->withoutOverlapping();
+
     // Kennzahlen der Mitgliedsvereine für die Verbandszentrale
     Schedule::command('federation:collect-statistics')
         ->dailyAt('03:30')

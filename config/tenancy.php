@@ -58,6 +58,11 @@ return [
     'verification_hours' => 72,
 
     /*
+     * Tage zwischen dem Löschantrag eines Vereins und der endgültigen Löschung.
+     */
+    'deletion_grace_days' => 14,
+
+    /*
      * Empfänger für Benachrichtigungen der Plattform (neue Registrierung,
      * fehlgeschlagene Einrichtung).
      */

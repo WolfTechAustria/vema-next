@@ -450,6 +450,45 @@ class PlanBilling
     }
 
     /**
+     * Vor der Löschung durch den Verein: laufende Abos nicht mehr verlängern.
+     *
+     * @return list<string> Abos, die nicht schon vorher gekündigt waren
+     */
+    public function cancelAtPeriodEnd(Tenant $tenant): array
+    {
+        if ($tenant->stripe_id === null) {
+            return [];
+        }
+
+        $this->stripe->expireOpenCheckouts($tenant);
+
+        $canceled = [];
+
+        foreach ($this->stripe->liveSubscriptions($tenant->stripe_id) as $subscription) {
+            if (($subscription['cancel_at_period_end'] ?? false) || ($subscription['cancel_at'] ?? null) !== null) {
+                continue;
+            }
+
+            $this->stripe->cancelAtPeriodEnd($subscription['id']);
+            $canceled[] = $subscription['id'];
+        }
+
+        return $canceled;
+    }
+
+    /**
+     * Kündigungen durch cancelAtPeriodEnd() zurücknehmen.
+     *
+     * @param  list<string>  $subscriptionIds
+     */
+    public function resume(array $subscriptionIds): void
+    {
+        foreach ($subscriptionIds as $subscriptionId) {
+            $this->stripe->resumeSubscription($subscriptionId);
+        }
+    }
+
+    /**
      * Verein zum Stripe-Kunden, gesperrt gegen gleichzeitige Meldungen.
      */
     private function lockedTenant(string $customerId): ?Tenant

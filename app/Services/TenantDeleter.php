@@ -54,6 +54,7 @@ class TenantDeleter
         $tenant->clubMemberships()->delete();
         $tenant->federationMemberships()->delete();
         ClubStatistic::query()->where('tenant_id', $tenant->id)->delete();
+        DB::connection('landlord')->table('tenant_mail_usage')->where('tenant_id', $tenant->id)->delete();
         DB::connection('landlord')->table('platform_news_seen')->where('tenant_id', $tenant->id)->delete();
         DB::connection('landlord')->table('federation_message_reads')
             ->where('club_id', $tenant->id)
@@ -62,7 +63,25 @@ class TenantDeleter
         $tenant->federationFiles()->delete();
         $tenant->federationMessages()->delete();
         FederationEvent::query()->where('federation_id', $tenant->id)->delete();
+        $this->forgetCache($tenant);
         $tenant->delete();
+    }
+
+    /**
+     * Zwischengespeicherte Daten des Vereins (Präfix aus TenantManager::apply()).
+     */
+    private function forgetCache(Tenant $tenant): void
+    {
+        $prefix = config('cache.prefix').'tenant_'.$tenant->id.'_';
+        $cache = DB::connection('landlord')->table('cache');
+
+        // „_“ ist bei LIKE ein Platzhalter: Treffer anderer Vereine aussortieren.
+        $keys = (clone $cache)->where('key', 'like', $prefix.'%')->pluck('key')
+            ->filter(fn (string $key) => str_starts_with($key, $prefix));
+
+        foreach ($keys->chunk(500) as $chunk) {
+            (clone $cache)->whereIn('key', $chunk->all())->delete();
+        }
     }
 
     private function dropDatabase(string $database): void

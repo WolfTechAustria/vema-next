@@ -31,6 +31,7 @@ class Tenant extends Model
 
     protected $hidden = [
         'verification_token',
+        'restore_token',
     ];
 
     /**
@@ -49,6 +50,8 @@ class Tenant extends Model
             'provisioned_at' => 'datetime',
             'feature_overrides' => 'array',
             'limit_overrides' => 'array',
+            'deletion_due_at' => 'datetime',
+            'deletion_canceled_subscriptions' => 'array',
         ];
     }
 
@@ -283,6 +286,22 @@ class Tenant extends Model
 
         return $this->license_valid_until === null
             || $this->license_valid_until->endOfDay()->isFuture();
+    }
+
+    /**
+     * Zum Löschen vorgemerkt, Frist zur Wiederherstellung läuft noch.
+     */
+    public function isRestorable(): bool
+    {
+        return $this->status === TenantStatus::Deleting && $this->deletion_due_at?->isFuture() === true;
+    }
+
+    /**
+     * Zum Löschen vorgemerkt und Frist abgelaufen.
+     */
+    public function isDeletionDue(): bool
+    {
+        return $this->status === TenantStatus::Deleting && $this->deletion_due_at?->isFuture() === false;
     }
 
     /**

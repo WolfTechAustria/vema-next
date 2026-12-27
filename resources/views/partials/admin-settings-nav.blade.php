@@ -122,4 +122,17 @@
         </a>
     @endfeature
 
+    @if(app(\App\Services\TenantManager::class)->current())
+        <a
+            href="{{ route('admin.settings.delete-club') }}"
+            wire:navigate
+            class="whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition
+            {{ request()->routeIs('admin.settings.delete-club')
+                ? 'border-slate-900 text-slate-900'
+                : 'border-transparent text-slate-500 hover:text-slate-800' }}"
+        >
+            Verein löschen
+        </a>
+    @endif
+
 </div>
