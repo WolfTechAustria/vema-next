@@ -18,6 +18,7 @@ use App\Services\HomepageHosts;
 use App\Services\MailQuota;
 use App\Services\StorageUsage;
 use App\Services\TenantDeleter;
+use App\Services\TenantDeletion;
 use App\Services\TenantManager;
 use App\Services\TenantProvisioner;
 use App\Services\TenantRegistration;
@@ -333,7 +334,8 @@ class TenantDetail extends Component
     public function reactivate(): void
     {
         // Nur eingerichtete Vereine — sonst gibt es keine Datenbank.
-        if ($this->tenant->provisioned_at === null || $this->tenant->status === TenantStatus::Active) {
+        // Eine beantragte Löschung nimmt nur restoreTenant() zurück.
+        if ($this->tenant->provisioned_at === null || in_array($this->tenant->status, [TenantStatus::Active, TenantStatus::Deleting], true)) {
             return;
         }
 
@@ -341,6 +343,22 @@ class TenantDetail extends Component
         $this->audit('Entsperrt');
 
         session()->flash('success', 'Der Verein ist wieder freigeschaltet.');
+    }
+
+    /**
+     * Vom Verein beantragte Löschung zurücknehmen.
+     */
+    public function restoreTenant(TenantDeletion $deletion): void
+    {
+        if (! $this->tenant->refresh()->isRestorable()) {
+            session()->flash('error', 'Die Frist zur Wiederherstellung ist abgelaufen.');
+
+            return;
+        }
+
+        $deletion->restore($this->tenant);
+
+        session()->flash('success', 'Der Verein ist wiederhergestellt.');
     }
 
     /**

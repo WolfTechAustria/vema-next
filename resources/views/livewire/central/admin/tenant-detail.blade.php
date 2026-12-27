@@ -10,6 +10,12 @@
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
     @endif
 
+    @if($tenant->deletion_due_at)
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            Der Verein hat seine Löschung beantragt. Endgültig gelöscht wird er ab {{ $tenant->deletion_due_at->format('d.m.Y H:i') }}.
+        </div>
+    @endif
+
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold tracking-tight">{{ $tenant->name }}</h1>
@@ -30,7 +36,7 @@
                 </form>
             @endif
 
-            @if($tenant->provisioned_at)
+            @if($tenant->provisioned_at && $tenant->status !== \App\Enums\TenantStatus::Deleting)
                 <button
                     type="button"
                     wire:click="sendAccessLink"
@@ -50,6 +56,17 @@
                 >
                     Sperren
                 </button>
+            @elseif($tenant->status === \App\Enums\TenantStatus::Deleting)
+                @if($tenant->isRestorable())
+                    <button
+                        type="button"
+                        wire:click="restoreTenant"
+                        wire:confirm="{{ $tenant->name }} wiederherstellen? Alle können sich dann wieder anmelden."
+                        class="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                    >
+                        Wiederherstellen
+                    </button>
+                @endif
             @elseif($tenant->provisioned_at)
                 <button type="button" wire:click="reactivate" class="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800">
                     Freischalten

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Central\AdminLoginController;
 use App\Http\Controllers\Central\NewsFeedController;
 use App\Http\Controllers\Central\RegistrationController;
+use App\Http\Controllers\Central\RestoreController;
 use App\Http\Controllers\Central\StripeWebhookController;
 use App\Http\Controllers\Central\SupportLoginController;
 use App\Livewire\Central\Admin\Account;
@@ -50,6 +51,13 @@ Route::domain(config('tenancy.platform_host'))->group(function () {
     Route::post('/registrieren/bestaetigen/{token}', [RegistrationController::class, 'verify'])
         ->middleware('throttle:10,1')
         ->name('central.register.verify.store');
+
+    // Link aus der E-Mail zur Löschung eines Vereins.
+    Route::get('/wiederherstellen/{token}', [RestoreController::class, 'show'])->name('central.restore');
+
+    Route::post('/wiederherstellen/{token}', [RestoreController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('central.restore.store');
 
     // Meldungen von Stripe zur Bezahlung der Pakete (signiert).
     Route::post('/stripe/webhook', StripeWebhookController::class)->name('central.stripe.webhook');

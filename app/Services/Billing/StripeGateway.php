@@ -105,6 +105,33 @@ class StripeGateway
     }
 
     /**
+     * Zum Ende der bezahlten Laufzeit kündigen. Ein vorgemerkter Paketwechsel
+     * entfällt, sonst lehnt Stripe die Kündigung ab.
+     */
+    public function cancelAtPeriodEnd(string $subscriptionId): void
+    {
+        $schedule = $this->client()->subscriptions->retrieve($subscriptionId)->schedule;
+
+        if ($schedule !== null) {
+            $this->client()->subscriptionSchedules->release(is_string($schedule) ? $schedule : $schedule->id);
+        }
+
+        $this->client()->subscriptions->update($subscriptionId, ['cancel_at_period_end' => true]);
+    }
+
+    /**
+     * Kündigung zurücknehmen, sofern das Abo noch läuft.
+     */
+    public function resumeSubscription(string $subscriptionId): void
+    {
+        $subscription = $this->client()->subscriptions->retrieve($subscriptionId);
+
+        if (in_array($subscription->status, TenantSubscription::LIVE_STATUSES, true)) {
+            $this->client()->subscriptions->update($subscriptionId, ['cancel_at_period_end' => false]);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function invoice(string $invoiceId): array
@@ -283,7 +310,7 @@ class StripeGateway
     /**
      * Ältere, noch offene Bezahlseiten schließen, damit nicht zwei Abos entstehen.
      */
-    private function expireOpenCheckouts(Tenant $tenant): void
+    public function expireOpenCheckouts(Tenant $tenant): void
     {
         $sessions = $this->client()->checkout->sessions->all([
             'customer' => $tenant->stripe_id,

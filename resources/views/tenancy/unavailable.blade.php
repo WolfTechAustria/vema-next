@@ -30,6 +30,10 @@
             Dieser Verein ist registriert, wird aber erst eingerichtet, sobald die E-Mail-Adresse bestätigt ist.
         @elseif($tenant->status === \App\Enums\TenantStatus::Suspended)
             Der Zugang dieses Vereins ist derzeit gesperrt.
+        @elseif($tenant->isRestorable())
+            Dieser Verein wird am {{ $tenant->deletion_due_at->format('d.m.Y') }} endgültig gelöscht. Bis dahin können ihn die Admins über den Link in ihrer E-Mail wiederherstellen.
+        @elseif($tenant->status === \App\Enums\TenantStatus::Deleting)
+            Dieser Verein wurde gelöscht.
         @else
             Die Lizenz dieses Vereins ist abgelaufen.
         @endif

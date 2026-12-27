@@ -76,7 +76,7 @@ class FindClub extends Component
 
         $tenants = Tenant::query()
             ->where('contact_email', Str::lower($this->email))
-            ->where('status', '!=', TenantStatus::Pending)
+            ->whereNotIn('status', [TenantStatus::Pending, TenantStatus::Deleting])
             ->orderBy('name')
             ->get();
 

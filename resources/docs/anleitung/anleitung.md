@@ -1331,6 +1331,7 @@ VEMA erledigt einige Aufgaben selbstständig:
 | **Beiträge per E-Mail abrufen** | alle 5 Minuten | Berechtigte Mails im Beitrags-Postfach werden zu Homepage-Entwürfen (Kapitel 16.6). |
 | **Testdaten zurücksetzen** | nachts (Standard 3:00 Uhr) | nur wenn in den Einstellungen „Jede Nacht automatisch“ gewählt ist |
 | **Zahlungsverzug prüfen** | täglich 7:30 Uhr (nur vemat.at) | 14 Tage nach einer fehlgeschlagenen Abbuchung gilt das Paket Starter (Kapitel 15.4) |
+| **Gelöschte Vereine entfernen** | täglich 4:15 Uhr (nur vemat.at) | 14 Tage nach dem Löschantrag werden alle Daten des Vereins endgültig gelöscht (Kapitel 15.6) |
 | **Hinweise zu Testphase und Lizenz** | täglich (nur vemat.at) | E-Mail an die Kontaktadresse des Vereins vor Ende der Testphase bzw. vor Ablauf der Lizenz (Kapitel 15.3) |
 
 Alle von VEMA versendeten E-Mails werden zusätzlich im **„Gesendet“-Ordner** des Vereinspostfachs abgelegt, sodass der Schriftverkehr vollständig nachvollziehbar bleibt (Einrichtung siehe Kapitel 12.2).
@@ -1407,6 +1408,20 @@ Das Paket ist kurz danach freigeschaltet. Buchen Sie während der Testphase, lä
 ### 15.5 Neuigkeiten
 
 Über neue Funktionen informiert VEMA die Administratoren des Vereins direkt in der App: Im Menü unten steht **Neuigkeiten** mit der Anzahl ungelesener Beiträge, das Dashboard zeigt einen Hinweis. Beim Öffnen der Seite gelten alle Neuigkeiten als gelesen; neue sind bis zum nächsten Besuch mit **neu** markiert. Wichtige Neuigkeiten kommen zusätzlich per E-Mail an die Kontaktadresse des Vereins.
+
+### 15.6 Verein löschen
+
+*Nur für Admins.* Möchten Sie VEMA nicht mehr verwenden, löschen Sie den Verein unter **Einstellungen → Verein löschen** selbst.
+
+1. Laden Sie vorher alles herunter, was Sie noch brauchen, z. B. Kassabuch, Belege, Rechnungen und die Mitgliederliste. Für die Buchhaltung gelten oft mehrjährige Aufbewahrungspflichten.
+2. Geben Sie zur Bestätigung die Adresse des Vereins (den Teil vor `.vemat.at`) und Ihr Passwort ein und klicken Sie **Verein löschen**.
+3. Der Zugang ist sofort für alle gesperrt, auch der Mitgliederbereich und die Homepage.
+
+**Doch nicht löschen?** Die Kontaktadresse des Vereins und alle Admins erhalten eine E-Mail mit einem Link. Damit stellen Sie den Verein **14 Tage** lang mit allen Daten wieder her. Danach werden alle Daten **endgültig gelöscht**; auch der Support kann sie nicht zurückholen.
+
+Ein laufendes Paket wird gekündigt und nicht mehr verlängert, bereits bezahlte Zeit wird nicht erstattet. Stellen Sie den Verein wieder her, solange das Paket noch läuft, wird auch die Kündigung zurückgenommen. War ein Wechsel auf ein kleineres Paket vorgemerkt, muss er danach neu gewählt werden.
+
+> Im Testmodus ist das Löschen gesperrt. Daten zu Rechnungen für das VEMA-Paket müssen gesetzlich aufbewahrt werden; in Sicherungskopien des Servers verschwinden die Daten, sobald diese ablaufen.
 
 ---
 

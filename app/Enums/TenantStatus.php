@@ -8,6 +8,7 @@ enum TenantStatus: string
     case Active = 'active';
     case Suspended = 'suspended';
     case Expired = 'expired';
+    case Deleting = 'deleting';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum TenantStatus: string
             self::Active => 'Aktiv',
             self::Suspended => 'Gesperrt',
             self::Expired => 'Lizenz abgelaufen',
+            self::Deleting => 'Wird gelöscht',
         };
     }
 }

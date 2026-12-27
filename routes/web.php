@@ -28,6 +28,7 @@ use App\Http\Controllers\UserManualController;
 use App\Livewire\Admin\Settings\Application as ApplicationSettings;
 use App\Livewire\Admin\Settings\Billing;
 use App\Livewire\Admin\Settings\BoardFunctions;
+use App\Livewire\Admin\Settings\DeleteClub;
 use App\Livewire\Admin\Settings\Documents;
 use App\Livewire\Admin\Settings\Federations;
 use App\Livewire\Admin\Settings\MemberFields as MemberFieldSettings;
@@ -429,6 +430,11 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
     Route::livewire('/settings/billing', Billing::class)
         ->middleware('admin')
         ->name('admin.settings.billing');
+
+    // Verein samt aller Daten löschen (nur Plattformbetrieb).
+    Route::livewire('/settings/delete-club', DeleteClub::class)
+        ->middleware('admin')
+        ->name('admin.settings.delete-club');
 
     Route::livewire('/settings/federations', Federations::class)
         ->middleware('admin')
