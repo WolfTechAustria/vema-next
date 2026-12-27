@@ -1393,9 +1393,9 @@ Welches Paket gebucht ist, was enthalten ist und wie viel davon genutzt wird, se
 1. **Jährlich** oder **Monatlich** wählen; bei jährlicher Zahlung ist der Preis pro Monat günstiger. Alle Preise verstehen sich zuzüglich 20 % USt.
 2. Paket wählen. Ist es für die aktuelle Mitgliederzahl zu klein, weist VEMA darauf hin.
 3. Bestätigen, dass der Verein seinen Sitz in Österreich hat, und **Weiter zur Bezahlung** klicken.
-4. Beim Zahlungsanbieter **Stripe** mit **Karte** bezahlen und die Rechnungsadresse angeben. VEMA speichert keine Karten- oder Kontodaten.
+4. Beim Zahlungsanbieter **Stripe** mit **Karte** oder per **SEPA-Lastschrift** bezahlen und die Rechnungsadresse angeben. VEMA speichert keine Karten- oder Kontodaten.
 
-Das Paket ist kurz danach freigeschaltet. Buchen Sie während der Testphase, läuft diese weiter und es wird erst an ihrem Ende abgebucht. Endet die Testphase in den nächsten zwei Tagen, wird sofort abgebucht; die Seite zeigt das vor der Buchung an. Die Rechnung erhalten Sie per E-Mail.
+Das Paket ist kurz danach freigeschaltet, auch bei Lastschrift, obwohl die Abbuchung dort einige Werktage dauert. Buchen Sie während der Testphase, läuft diese weiter und es wird erst an ihrem Ende abgebucht. Endet die Testphase in den nächsten zwei Tagen, wird sofort abgebucht; die Seite zeigt das vor der Buchung an. Die Rechnung erhalten Sie per E-Mail.
 
 Über **Zahlungsart, Paketwechsel, Kündigung** ändern Sie später alles selbst:
 
