@@ -136,12 +136,13 @@ class PlanBilling
                 return;
             }
 
-            $subscription = $tenant->subscriptions()->firstWhere('stripe_id', $stripeSubscription['id']);
-            $wasLive = $subscription?->isLive() ?? false;
+            $previous = TenantSubscription::query()->where('tenant_id', $tenant->id)->firstWhere('stripe_id', $stripeSubscription['id']);
+            $wasLive = $previous?->isLive() ?? false;
             $subscription = $this->store($tenant, $stripeSubscription);
 
             if ($subscription->isLive()) {
                 $this->grant($tenant, $subscription);
+                $this->notifyAboutChanges($tenant, $wasLive ? $previous : null, $subscription);
             } elseif ($wasLive && $tenant->fresh()->liveSubscription() === null) {
                 $this->revoke($tenant, ($stripeSubscription['cancellation_details']['reason'] ?? null) === 'payment_failed');
             }
@@ -207,6 +208,39 @@ class PlanBilling
                 'Abrechnung' => $subscription->billing_interval?->label(),
             ]);
         }
+    }
+
+    /**
+     * Buchung, Paketwechsel und Kündigung an den Betreiber melden. Verglichen
+     * wird mit dem zuletzt gespeicherten Stand, damit jede Änderung nur einmal
+     * gemeldet wird.
+     */
+    private function notifyAboutChanges(Tenant $tenant, ?TenantSubscription $previous, TenantSubscription $current): void
+    {
+        if ($current->plan === null) {
+            return;
+        }
+
+        $booked = $this->describe($current);
+
+        if ($previous === null) {
+            $this->notifyPlatform($tenant, 'Paket gebucht', $current->stripe_status === 'trialing' && $current->trial_ends_at !== null
+                ? "{$booked}. Die Testphase läuft noch, die erste Abbuchung erfolgt am {$current->trial_ends_at->format('d.m.Y')}."
+                : "{$booked}. Die Abbuchung beginnt sofort, die Daten für die Rechnung folgen in einer eigenen E-Mail.", isWarning: false);
+        } elseif ($previous->plan !== $current->plan || $previous->billing_interval !== $current->billing_interval) {
+            $this->notifyPlatform($tenant, 'Paket gewechselt', "Bisher {$this->describe($previous)}, jetzt {$booked}.", isWarning: false);
+        }
+
+        if ($previous?->ends_at === null && $current->ends_at !== null) {
+            $this->notifyPlatform($tenant, 'Paket gekündigt', "{$booked}. Das Paket läuft noch bis {$current->ends_at->format('d.m.Y')}, danach gilt Starter.");
+        } elseif ($previous?->ends_at !== null && $current->ends_at === null) {
+            $this->notifyPlatform($tenant, 'Kündigung zurückgenommen', "{$booked}. Das Paket verlängert sich wieder.", isWarning: false);
+        }
+    }
+
+    private function describe(TenantSubscription $subscription): string
+    {
+        return implode(', ', array_filter([$subscription->plan?->label(), $subscription->billing_interval?->label()]));
     }
 
     /**
@@ -438,9 +472,9 @@ class PlanBilling
             : CarbonImmutable::createFromTimestamp($timestamp, config('app.timezone'));
     }
 
-    private function notifyPlatform(Tenant $tenant, string $event, string $details): void
+    private function notifyPlatform(Tenant $tenant, string $event, string $details, bool $isWarning = true): void
     {
-        $this->mailAfterCommit(config('billing.notification_email'), new PlatformNotificationMail($tenant, $event, $details));
+        $this->mailAfterCommit(config('billing.notification_email'), new PlatformNotificationMail($tenant, $event, $details, $isWarning));
     }
 
     /**
