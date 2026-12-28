@@ -1,3 +1,6 @@
+# Vom Webserver gesperrte Adressen im Design von vemat (errors/403.blade.php)
+ErrorDocument 403 /403.html
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
