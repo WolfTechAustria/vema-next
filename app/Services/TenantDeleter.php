@@ -6,6 +6,7 @@ use App\Models\ClubStatistic;
 use App\Models\ContractWithdrawal;
 use App\Models\FederationEvent;
 use App\Models\Tenant;
+use App\Models\TenantActivity;
 use App\Models\TenantSubscriptionItem;
 use App\Services\Billing\PlanBilling;
 use Illuminate\Support\Facades\Cache;
@@ -55,6 +56,7 @@ class TenantDeleter
         $tenant->events()->delete();
         $tenant->clubMemberships()->delete();
         $tenant->federationMemberships()->delete();
+        TenantActivity::query()->where('tenant_id', $tenant->id)->delete();
         ClubStatistic::query()->where('tenant_id', $tenant->id)->delete();
         DB::connection('landlord')->table('tenant_mail_usage')->where('tenant_id', $tenant->id)->delete();
         DB::connection('landlord')->table('platform_news_seen')->where('tenant_id', $tenant->id)->delete();

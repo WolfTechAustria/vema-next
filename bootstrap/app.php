@@ -13,6 +13,7 @@ use App\Http\Middleware\EnsureUserCanManageInvoices;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\ServeHomepageHost;
+use App\Http\Middleware\TrackTenantActivity;
 use App\Http\Middleware\UseDemoDatabase;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -65,7 +66,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', [
             IdentifyTenant::class,
             UseDemoDatabase::class,
+            TrackTenantActivity::class,
         ]);
+
+        // Zugang des Plattform-Admins während eines Updates: der Wartungsmodus
+        // liest das (signierte) Cookie, bevor Laravel Cookies entschlüsselt.
+        $middleware->encryptCookies(except: ['laravel_maintenance']);
         $middleware->appendToPriorityList(
             StartSession::class,
             IdentifyTenant::class,
