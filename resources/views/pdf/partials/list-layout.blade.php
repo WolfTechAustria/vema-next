@@ -12,7 +12,7 @@
     $listBranding = app(\App\Services\ClubBranding::class);
     $listMargins = $listBranding->listMargins();
     $listLogoPath = $listBranding->listBackgroundPath() === null
-        ? $listBranding->logoPath()
+        ? $listBranding->pdfLogoPath()
         : null;
 @endphp
 

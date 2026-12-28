@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Member;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\ClubBranding;
 use App\Services\PdfLetterheadService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -117,4 +119,35 @@ test('the letterhead is laid under every page of the PDF', function () {
 
     expect($result)->not->toBe($content)
         ->and(pdfPageCount($result))->toBe(2);
+});
+
+test('a large logo is shrunk once for PDFs and keeps its proportions', function () {
+    $branding = app(ClubBranding::class);
+    $branding->store('logo', UploadedFile::fake()->image('logo.png', 1800, 900));
+
+    $path = $branding->pdfLogoPath();
+
+    expect($path)->not->toBe($branding->logoPath())
+        ->and(array_slice(getimagesize($path), 0, 2))->toBe([600, 300])
+        ->and($branding->pdfLogoPath())->toBe($path);
+});
+
+test('a small logo is used unchanged in PDFs', function () {
+    $branding = app(ClubBranding::class);
+
+    expect($branding->pdfLogoPath())->toBeNull();
+
+    $branding->store('logo', UploadedFile::fake()->image('logo.png', 400, 400));
+
+    expect($branding->pdfLogoPath())->toBe($branding->logoPath());
+});
+
+test('the member list PDF is created with a large logo', function () {
+    app(ClubBranding::class)->store('logo', UploadedFile::fake()->image('logo.png', 1800, 1800));
+    Member::create(['gender' => 'm', 'name' => 'Max', 'surname' => 'Muster', 'active' => 1]);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('members.pdf.overview'))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
 });
