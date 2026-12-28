@@ -1437,6 +1437,16 @@ Ein laufendes Paket wird gekündigt und nicht mehr verlängert, bereits bezahlte
 
 > Im Testmodus ist das Löschen gesperrt. Daten zu Rechnungen für das VEMA-Paket müssen gesetzlich aufbewahrt werden; in Sicherungskopien des Servers verschwinden die Daten, sobald diese ablaufen.
 
+### 15.7 Updates
+
+Neue Versionen spielt der Betreiber für alle Vereine gleichzeitig ein. Währenddessen ist VEMA kurz nicht erreichbar und zeigt eine Wartungsseite.
+
+- **Vor dem Update** erscheint oben auf jeder Seite ein gelber Hinweis mit der Uhrzeit. Speichern Sie bis dahin Ihre Eingaben.
+- **Während des Updates** lassen Sie eine offene Seite einfach stehen und laden Sie sie nicht neu. Ihre Eingaben bleiben erhalten, das Speichern ist solange gesperrt.
+- **Nach dem Update** meldet der Hinweis, dass Sie wieder speichern können. Laden Sie die Seite danach neu, damit Sie die neue Version sehen.
+
+> Bereits gespeicherte Daten sind von einem Update nicht betroffen.
+
 ---
 
 ## 16. Vereinshomepage
