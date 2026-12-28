@@ -4,14 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Member;
 use App\Services\BirthdayListPdf;
+use App\Services\MemoryLimit;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class MemberController extends Controller
 {
-    public function downloadOverview()
+    public function downloadOverview(MemoryLimit $memoryLimit)
     {
+        // DomPDF braucht rund 0,5 MB je Mitglied.
+        $memoryLimit->ensure(768);
+
         $members = Member::query()
             ->with([
                 'city',
