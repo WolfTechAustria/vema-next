@@ -9,7 +9,7 @@
 
     <p style="margin:0 0 16px 0;">
         hier ist ein neuer Zugangslink für <strong>{{ $tenant->name }}</strong> unter
-        <a href="{{ $tenant->url() }}" style="color:#0f172a;">{{ $tenant->host() }}</a>.
+        <a href="{{ $tenant->url() }}" style="color:#0f172a;">{{ $tenant->appHost() }}</a>.
     </p>
 
     <p style="margin:0 0 16px 0;">

@@ -61,6 +61,6 @@
     @endif
 
     <p style="margin:0; font-size:13px; color:#6b7280;">
-        Zu eurem Verein: <a href="{{ $tenant->url() }}/login" style="color:#6b7280;">{{ $tenant->host() }}</a>
+        Zu eurem Verein: <a href="{{ $tenant->url() }}/login" style="color:#6b7280;">{{ $tenant->appHost() }}</a>
     </p>
 @endsection

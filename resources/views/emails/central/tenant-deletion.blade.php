@@ -9,7 +9,7 @@
 
     @if($step === \App\Mail\Central\TenantDeletionMail::REQUESTED)
         <p style="margin:0 0 16px 0;">
-            ein Admin hat die Löschung von <strong>{{ $tenant->name }}</strong> ({{ $tenant->host() }}) beantragt. Der Zugang ist ab sofort gesperrt, auch für Mitglieder und auf der Homepage.
+            ein Admin hat die Löschung von <strong>{{ $tenant->name }}</strong> ({{ $tenant->appHost() }}) beantragt. Der Zugang ist ab sofort gesperrt, auch für Mitglieder und auf der Homepage.
         </p>
 
         <p style="margin:0 0 16px 0;">

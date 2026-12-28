@@ -109,6 +109,12 @@
 
 @includeWhen(config('tenancy.mode') === 'multi', 'partials.update-notice')
 
+@if(app(\App\Services\TenantManager::class)->current()?->rehearsal_email)
+    <div class="relative z-50 bg-amber-400 px-4 py-2 text-center text-sm font-medium text-amber-950">
+        Probekopie für den Umzug: Änderungen hier gehen verloren, das alte System gilt weiter.
+    </div>
+@endif
+
 <div
     x-data="{ sidebarOpen: false }"
     class="min-h-screen"

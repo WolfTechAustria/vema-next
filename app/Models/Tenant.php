@@ -324,11 +324,20 @@ class Tenant extends Model
         return $this->slug.'.'.config('tenancy.tenant_domain');
     }
 
+    /**
+     * Eigene App-Domain, sonst die Subdomain — Links in E-Mails sollen dorthin
+     * zeigen, wo sich der Verein sonst auch anmeldet.
+     */
+    public function appHost(): string
+    {
+        return $this->domains->firstWhere('purpose', 'app')->domain ?? $this->host();
+    }
+
     public function url(): string
     {
         $port = config('tenancy.url_port');
 
-        return config('tenancy.scheme').'://'.$this->host().($port ? ':'.$port : '');
+        return config('tenancy.scheme').'://'.$this->appHost().($port ? ':'.$port : '');
     }
 
     /**

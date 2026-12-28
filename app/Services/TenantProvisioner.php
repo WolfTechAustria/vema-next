@@ -55,8 +55,7 @@ class TenantProvisioner
         // im Web-Request (Bestätigungslink) nicht am PHP-Zeitlimit scheitern.
         set_time_limit(180);
 
-        $this->createDatabase($tenant->database);
-        $this->createDatabase($tenant->demoDatabase());
+        $this->createDatabases($tenant);
 
         $passwordSetupUrl = $this->tenantManager->runFor($tenant, function (Tenant $tenant): string {
             $exitCode = Artisan::call('migrate', [
@@ -94,6 +93,15 @@ class TenantProvisioner
         ])->save();
 
         return $passwordSetupUrl;
+    }
+
+    /**
+     * Leere Datenbanken für den Verein und seinen Testmodus, sofern noch nicht vorhanden.
+     */
+    public function createDatabases(Tenant $tenant): void
+    {
+        $this->createDatabase($tenant->database);
+        $this->createDatabase($tenant->demoDatabase());
     }
 
     private function createAdmin(Tenant $tenant): User

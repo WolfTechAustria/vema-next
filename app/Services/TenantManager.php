@@ -106,6 +106,7 @@ class TenantManager
             'demo_live_connection' => config('demo.live_connection'),
             'demo_database' => config('database.connections.demo.database'),
             'demo_storage_root' => config('demo.storage_root'),
+            'mail_to' => config('mail.to'),
         ];
 
         $tenantConnection = $this->tenantConnection();
@@ -122,11 +123,22 @@ class TenantManager
             'demo.live_connection' => $tenantConnection,
             'database.connections.demo.database' => $tenant->demoDatabase(),
             'demo.storage_root' => $tenant->storagePath('demo'),
+            'mail.to' => $this->mailRedirectFor($tenant) ?? $this->original['mail_to'],
         ]);
 
         $this->current = $tenant;
 
         $this->refreshServices();
+    }
+
+    /**
+     * Probekopie eines Umzugs: E-Mails dürfen nie die Mitglieder erreichen.
+     *
+     * @return array{address: string, name: null}|null
+     */
+    public function mailRedirectFor(?Tenant $tenant): ?array
+    {
+        return $tenant?->rehearsal_email ? ['address' => $tenant->rehearsal_email, 'name' => null] : null;
     }
 
     /**
@@ -149,6 +161,7 @@ class TenantManager
             'demo.live_connection' => $this->original['demo_live_connection'],
             'database.connections.demo.database' => $this->original['demo_database'],
             'demo.storage_root' => $this->original['demo_storage_root'],
+            'mail.to' => $this->original['mail_to'],
         ]);
 
         $this->current = null;
@@ -158,7 +171,7 @@ class TenantManager
 
     /**
      * Führt $callback für jeden freigeschalteten Verein aus (Scheduler,
-     * Artisan). Im Modus "single" genau einmal ohne Verein.
+     * Artisan), außer für Probekopien. Im Modus "single" genau einmal ohne Verein.
      *
      * @param  Closure(?Tenant): void  $callback
      */
@@ -172,6 +185,7 @@ class TenantManager
 
         $tenants = Tenant::query()
             ->where('status', TenantStatus::Active)
+            ->whereNull('rehearsal_email')
             ->orderBy('id')
             ->get()
             ->filter(fn (Tenant $tenant) => $tenant->isAccessible());

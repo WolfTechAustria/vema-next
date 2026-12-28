@@ -15,7 +15,7 @@
         @foreach($tenants as $tenant)
             <li style="margin-bottom:8px;">
                 <strong>{{ $tenant->name }}</strong><br>
-                <a href="{{ $tenant->url() }}/login" style="color:#0f172a;">{{ $tenant->host() }}</a>
+                <a href="{{ $tenant->url() }}/login" style="color:#0f172a;">{{ $tenant->appHost() }}</a>
             </li>
         @endforeach
     </ul>

@@ -118,7 +118,11 @@ class DemoMode
      */
     public function redirectMailTo(?string $address): void
     {
-        config(['mail.to' => $address ? ['address' => $address, 'name' => null] : null]);
+        $tenantManager = app(TenantManager::class);
+
+        config(['mail.to' => $address
+            ? ['address' => $address, 'name' => null]
+            : $tenantManager->mailRedirectFor($tenantManager->current())]);
 
         Mail::forgetMailers();
     }

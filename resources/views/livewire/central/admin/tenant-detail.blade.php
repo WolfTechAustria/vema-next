@@ -10,6 +10,12 @@
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
     @endif
 
+    @if($tenant->rehearsal_email)
+        <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Probekopie eines Umzugs: Alle E-Mails gehen an {{ $tenant->rehearsal_email }}, geplante Aufgaben ruhen.
+        </div>
+    @endif
+
     @if($tenant->deletion_due_at)
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             Der Verein hat seine Löschung beantragt. Endgültig gelöscht wird er ab {{ $tenant->deletion_due_at->format('d.m.Y H:i') }}.
@@ -20,7 +26,7 @@
         <div>
             <h1 class="text-2xl font-bold tracking-tight">{{ $tenant->name }}</h1>
             <p class="mt-1 text-sm text-slate-500">
-                <a href="{{ $tenant->url() }}/login" target="_blank" class="underline">{{ $tenant->host() }}</a>
+                <a href="{{ $tenant->url() }}/login" target="_blank" class="underline">{{ $tenant->appHost() }}</a>
                 · {{ $tenant->accessLabel() }}
                 · registriert am {{ $tenant->created_at->format('d.m.Y') }}
             </p>

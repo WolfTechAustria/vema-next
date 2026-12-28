@@ -74,7 +74,7 @@ class TenantDeleter
     /**
      * Zwischengespeicherte Daten des Vereins (Präfix aus TenantManager::apply()).
      */
-    private function forgetCache(Tenant $tenant): void
+    public function forgetCache(Tenant $tenant): void
     {
         $prefix = config('cache.prefix').'tenant_'.$tenant->id.'_';
         $cache = DB::connection('landlord')->table('cache');
