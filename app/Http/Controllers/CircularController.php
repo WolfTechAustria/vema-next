@@ -17,6 +17,7 @@ use App\Services\PushNotifier;
 use App\Services\TemplateRendererService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
@@ -33,6 +34,27 @@ class CircularController extends Controller
             [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="'.$circularPdfService->fileNameFor($circular, $member).'"',
+            ]
+        );
+    }
+
+    /**
+     * Brief-Vorschau des im Rundschreiben-Dialog angezeigten, eventuell noch
+     * nicht gespeicherten Inhalts.
+     */
+    public function previewLetter(Member $member, CircularPdfService $circularPdfService): Response
+    {
+        $content = session('circular_preview');
+
+        abort_unless(is_array($content), 404);
+
+        return response(
+            $circularPdfService->renderForMember(new Circular($content), $member),
+            200,
+            [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="Vorschau.pdf"',
+                'Cache-Control' => 'no-store, private',
             ]
         );
     }

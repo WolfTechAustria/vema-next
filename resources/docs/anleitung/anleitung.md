@@ -813,20 +813,23 @@ Am Smartphone erscheint der Jahresvergleich als Karten je Jahr.
 
 ![Rundschreiben](bilder/20-rundschreiben.png)
 
-Die Übersicht zeigt alle Rundschreiben mit Status (*Entwurf* / *Versendet*), Anzahl der Empfänger (aufgeteilt in E-Mail und Post) und ob noch Empfänger offen sind.
+Die Übersicht zeigt alle Rundschreiben mit Status (*Entwurf* / *Teilversendet* / *Versendet*), Anzahl der Empfänger (aufgeteilt in E-Mail und Post) und ob noch Empfänger offen sind.
 
 **Neues Rundschreiben erstellen:**
 
 ![Rundschreiben bearbeiten](bilder/21-rundschreiben-bearbeiten.png)
 
 1. **Neues Rundschreiben** klicken.
-2. **Titel** (interne Bezeichnung) eingeben, optional ein **Template** wählen, **Betreff** und **Text** verfassen. Platzhalter wie `{{salutation}}` und `{{first_name}}` werden für jeden Empfänger persönlich ersetzt.
+2. **Titel** (interne Bezeichnung) eingeben, optional ein **Template** wählen, **Betreff** und **Text** verfassen. Unter dem Textfeld stehen die **Platzhalter** (Anrede, Vorname, Adresse und eigene Mitgliederfelder): Ein Klick fügt den Platzhalter an der Schreibposition ein, beim Versand wird er für jeden Empfänger persönlich ersetzt.
 3. **Empfänger** auswählen:
    - einzeln per Häkchen oder über die Suche,
    - mit **Alle gefilterten auswählen** (kombinierbar mit *Mit E-Mail* / *Ohne E-Mail*),
    - oder über die Knöpfe der **Empfängergruppen** (z. B. „Vorstand (7)“).
 4. Optional **Anhänge** hinzufügen (PDF, Word, Excel, JPG, PNG – je max. 10 MB).
-5. **Entwurf anlegen** klicken.
+5. Mit **Vorschau** prüfen, wie das Rundschreiben aussieht – auch schon vor dem Speichern.
+6. **Entwurf anlegen** klicken.
+
+**Vorschau:** Wählen Sie links einen Empfänger. Rechts sehen Sie das Rundschreiben genau so, wie diese Person es bekommt, als **E-Mail** oder als **Brief (PDF)** auf Ihrem Briefpapier. Ist noch kein Empfänger gewählt, dient ein Mitglied als Beispiel. Platzhalter, die VEMA nicht ersetzen kann, werden oben angezeigt. Die Vorschau gibt es auch in der Übersicht; verschickt wird dabei nichts.
 
 **Versandart:** Mitglieder mit E-Mail-Adresse erhalten das Rundschreiben per **E-Mail**, Mitglieder ohne E-Mail werden für den **Postversand** vorgemerkt. Externe Kontakte erhalten es immer per E-Mail. Jeder Empfänger bekommt eine **eigene E-Mail** – niemand sieht die Adressen der anderen.
 
@@ -838,7 +841,14 @@ Die Übersicht zeigt alle Rundschreiben mit Status (*Entwurf* / *Versendet*), An
 - **Post-PDF** – ein Sammel-PDF aller Briefe auf Vereinsbriefpapier zum Ausdrucken.
 - **Post erledigt** – markiert alle Post-Empfänger als versendet, nachdem die Briefe abgeschickt wurden.
 
-> **Achtung:** Wird ein Rundschreiben nachträglich bearbeitet und gespeichert, wird die Empfängerliste neu aufgebaut – der Versandstatus der einzelnen Empfänger geht dabei verloren. Bearbeiten Sie versendete Rundschreiben daher nur, wenn es wirklich nötig ist.
+**Nach dem Versand:**
+
+- **Ansehen** zeigt das Rundschreiben samt Anhängen und wann es an wen versendet wurde.
+- **Kopieren** legt einen neuen Entwurf mit demselben Text und denselben Anhängen an. Die Empfänger wählen Sie neu.
+- *Teilversendet* (z. B. E-Mails verschickt, Briefe noch offen): Mit **Empfänger ändern** ergänzen Sie Empfänger oder entfernen noch offene. Text, Betreff und Anhänge sind gesperrt, damit alle dasselbe bekommen.
+- *Versendet*: **Bearbeiten** ist nur nach einer Rückfrage möglich. Bisherige Empfänger bekommen die Änderung nicht, im Mitgliederbereich steht danach aber der geänderte Text. Besser ist meist eine Kopie. Wer nachträglich als Empfänger ergänzt wird, ist wieder offen und kann beschickt werden.
+
+Bereits versendete Empfänger und ihr Versanddatum bleiben in jedem Fall erhalten.
 
 ### 9.2 Empfängergruppen
 

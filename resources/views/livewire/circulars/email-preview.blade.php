@@ -55,7 +55,7 @@
                         An:
                     </span>
 
-                    {{ $member->full_name }}
+                    {{ $recipient->display_name }}
                 </div>
 
                 <div>

@@ -175,18 +175,6 @@ parameters:
 			path: app/Http/Controllers/Auth/TwoFactorChallengeController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/CircularController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$member\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/CircularController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\CircularController\:\:downloadPostBatch\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -229,21 +217,9 @@ parameters:
 			path: app/Http/Controllers/CircularController.php
 
 		-
-			message: '#^Parameter \#1 \$groupBy of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:groupBy\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: string\)\|list\<Closure\|string\>\|string, Closure\(App\\Models\\CircularRecipient\)\: string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/CircularController.php
-
-		-
-			message: '#^Parameter \#2 \$recipient of class App\\Mail\\CircularMail constructor expects App\\Models\\CircularRecipient, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/CircularController.php
-
-		-
-			message: '#^Parameter \#3 \$household of class App\\Mail\\CircularMail constructor expects Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CircularRecipient\>\|null, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
-			identifier: argument.type
-			count: 1
+			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
 			path: app/Http/Controllers/CircularController.php
 
 		-
@@ -759,41 +735,11 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Member\:\:\$emails\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: app/Livewire/Circulars/Index.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$attachmentID\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_size\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Method App\\Livewire\\Circulars\\Index\:\:circularSnapshot\(\) should return array\{title\: string, template\: string\|null, subject\: string\|null, body_html\: string\|null, recipients\: string\|null, attachments\: list\<string\>\} but returns array\{title\: string, template\: mixed, subject\: string\|null, body_html\: string, recipients\: non\-falsy\-string\|null, attachments\: array\<mixed\>\}\.$#'
+			message: '#^Method App\\Livewire\\Circulars\\Index\:\:circularSnapshot\(\) should return array\{title\: string, template\: string\|null, subject\: string\|null, body_html\: string\|null, recipients\: string\|null, attachments\: list\<string\>\} but returns array\{title\: string, template\: string\|null, subject\: string\|null, body_html\: string, recipients\: non\-falsy\-string\|null, attachments\: array\<mixed\>\}\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Livewire/Circulars/Index.php
@@ -801,12 +747,6 @@ parameters:
 		-
 			message: '#^Method App\\Livewire\\Circulars\\Index\:\:render\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Livewire/Circulars/Index.php
 
@@ -835,27 +775,15 @@ parameters:
 			path: app/Livewire/Circulars/Index.php
 
 		-
+			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Livewire/Circulars/Index.php
+
+		-
 			message: '#^Relation ''emails'' is not found in App\\Models\\Member model\.$#'
 			identifier: larastan.relationExistence
-			count: 7
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:all\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Unable to resolve the template type TMapValue in call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\)$#'
-			identifier: argument.templateType
-			count: 1
+			count: 9
 			path: app/Livewire/Circulars/Index.php
 
 		-
@@ -2389,20 +2317,14 @@ parameters:
 			path: app/Mail/BirthdayListMail.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Mail/CircularMail.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Mail/CircularMail.php
-
-		-
 			message: '#^Method App\\Mail\\CircularMail\:\:attachments\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
+			count: 1
+			path: app/Mail/CircularMail.php
+
+		-
+			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
+			identifier: larastan.relationExistence
 			count: 1
 			path: app/Mail/CircularMail.php
 
@@ -2569,46 +2491,10 @@ parameters:
 			path: app/Models/BoardFunction.php
 
 		-
-			message: '#^Method App\\Models\\Circular\:\:attachments\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Circular.php
-
-		-
-			message: '#^Method App\\Models\\Circular\:\:recipients\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Circular.php
-
-		-
-			message: '#^Method App\\Models\\Circular\:\:template\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Circular.php
-
-		-
 			message: '#^Method App\\Models\\CircularAttachment\:\:circular\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/CircularAttachment.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Models/CircularRecipient.php
-
-		-
-			message: '#^Method App\\Models\\CircularRecipient\:\:addressee\(\) should return App\\Models\\ExternalContact\|App\\Models\\Member\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Models/CircularRecipient.php
-
-		-
-			message: '#^Method App\\Models\\CircularRecipient\:\:circular\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CircularRecipient.php
 
 		-
 			message: '#^Method App\\Models\\CircularRecipient\:\:emailHousehold\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CircularRecipient\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Models\\CircularRecipient\)\>\.$#'
@@ -2623,14 +2509,8 @@ parameters:
 			path: app/Models/CircularRecipient.php
 
 		-
-			message: '#^Method App\\Models\\CircularRecipient\:\:externalContact\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CircularRecipient.php
-
-		-
-			message: '#^Method App\\Models\\CircularRecipient\:\:member\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
+			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
+			identifier: larastan.relationExistence
 			count: 1
 			path: app/Models/CircularRecipient.php
 

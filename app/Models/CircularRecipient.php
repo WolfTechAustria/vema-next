@@ -18,6 +18,9 @@ class CircularRecipient extends Model
         'sent_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Circular, $this>
+     */
     public function circular(): BelongsTo
     {
         return $this->belongsTo(
@@ -27,6 +30,9 @@ class CircularRecipient extends Model
         );
     }
 
+    /**
+     * @return BelongsTo<Member, $this>
+     */
     public function member(): BelongsTo
     {
         return $this->belongsTo(
@@ -36,6 +42,9 @@ class CircularRecipient extends Model
         );
     }
 
+    /**
+     * @return BelongsTo<ExternalContact, $this>
+     */
     public function externalContact(): BelongsTo
     {
         return $this->belongsTo(
