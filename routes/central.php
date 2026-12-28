@@ -11,6 +11,7 @@ use App\Livewire\Central\Admin\News;
 use App\Livewire\Central\Admin\Plans;
 use App\Livewire\Central\Admin\TenantDetail;
 use App\Livewire\Central\Admin\Tenants;
+use App\Livewire\Central\Admin\Updates;
 use App\Livewire\Central\Admin\Withdrawals;
 use App\Livewire\Central\FindClub;
 use App\Livewire\Central\Register;
@@ -89,6 +90,8 @@ Route::domain(config('tenancy.platform_host'))->group(function () {
             Route::livewire('/neuigkeiten', News::class)->name('central.admin.news');
 
             Route::livewire('/widerrufe', Withdrawals::class)->name('central.admin.withdrawals');
+
+            Route::livewire('/updates', Updates::class)->name('central.admin.updates');
 
             Route::livewire('/konto', Account::class)->name('central.admin.account');
         });

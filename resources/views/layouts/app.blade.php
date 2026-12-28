@@ -107,6 +107,8 @@
 
 <body class="overflow-x-hidden bg-slate-100 text-slate-900">
 
+@includeWhen(config('tenancy.mode') === 'multi', 'partials.update-notice')
+
 <div
     x-data="{ sidebarOpen: false }"
     class="min-h-screen"

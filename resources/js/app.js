@@ -5,6 +5,7 @@ import 'cropperjs/dist/cropper.css';
 import { registerBarcodeScanner } from './barcode-scanner';
 import { registerApplicationForm } from './application-form';
 import { registerHomepageEditor } from './homepage-editor';
+import { registerUpdateNotice } from './update-notice';
 import { registerPushDevice, registerServiceWorker } from './push-notifications';
 
 window.Quill = Quill;
@@ -18,6 +19,7 @@ document.addEventListener('alpine:init', () => {
     registerApplicationForm(window.Alpine);
     registerHomepageEditor(window.Alpine);
     registerPushDevice(window.Alpine);
+    registerUpdateNotice(window.Alpine);
 
     /*
      * Profilbild zuschneiden: Bild wählen, quadratischen Ausschnitt per

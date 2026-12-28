@@ -24,6 +24,7 @@ use App\Http\Controllers\MemberPhotoController;
 use App\Http\Controllers\MemberPortalDocumentController;
 use App\Http\Controllers\MembershipFeePrescriptionController;
 use App\Http\Controllers\SepaDebitController;
+use App\Http\Controllers\UpdateNoticeController;
 use App\Http\Controllers\UserManualController;
 use App\Livewire\Admin\Settings\Application as ApplicationSettings;
 use App\Livewire\Admin\Settings\Billing;
@@ -594,6 +595,14 @@ Route::get('/calendar/duty/{token}.ics', [MemberCalendarController::class, 'show
 
 Route::get('/calendar/shared/{token}.ics', [MemberCalendarController::class, 'shared'])
     ->name('member-calendar.shared');
+
+// Hinweis auf geplante Updates, ohne Sitzung und Vereinsdatenbank (nur vemat.at).
+if (config('tenancy.mode') === 'multi') {
+    Route::get('/update-hinweis', UpdateNoticeController::class)
+        ->withoutMiddleware('web')
+        ->middleware('throttle:60,1')
+        ->name('update-notice');
+}
 
 Route::get('/manifest.webmanifest', [BrandingController::class, 'manifest'])
     ->name('manifest');

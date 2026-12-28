@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\PlatformUpdate;
+use App\Models\TenantActivity;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -61,6 +63,18 @@ if (config('tenancy.mode') !== 'multi') {
 
 // Plattform: abgelaufene, nie bestätigte Registrierungen entfernen, Erinnerungen
 if (config('tenancy.mode') === 'multi') {
+    // Aufträge aus dem Plattform-Admin („Updates“). Auch im Wartungsmodus, damit
+    // sich ein fehlgeschlagenes Update wiederholen lässt.
+    Schedule::command('vema:update', ['--pending'])
+        ->everyMinute()
+        ->when(fn () => PlatformUpdate::hasDue())
+        ->evenInMaintenanceMode();
+
+    // „Gerade aktiv“ braucht nur die letzten Minuten
+    Schedule::call(fn () => TenantActivity::query()->where('last_seen_at', '<', now()->subDay())->delete())
+        ->name('tenant-activity:prune')
+        ->dailyAt('04:30');
+
     Schedule::command('tenants:prune-unverified')
         ->dailyAt('04:00')
         ->withoutOverlapping();
