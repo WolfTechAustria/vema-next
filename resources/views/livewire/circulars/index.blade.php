@@ -14,7 +14,7 @@
 
         <button
             type="button"
-            wire:click="$set('showCreateDialog', true)"
+            wire:click="openCreateDialog"
             class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
         >
             Neues Rundschreiben
@@ -64,6 +64,8 @@
             @forelse($circulars as $circular)
 
                 @php
+                    $deliveryStatus = $circular->deliveryStatus();
+
                     $emailRecipientsCount = $circular->recipients
                         ->where('delivery_method', 'email')
                         ->count();
@@ -94,19 +96,9 @@
                     {{-- Status --}}
                     <td class="px-4 py-4 text-sm">
 
-                        @if($circular->status === 'sent')
-
-                            <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                                Versendet
-                            </span>
-
-                        @else
-
-                            <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                                Entwurf
-                            </span>
-
-                        @endif
+                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $deliveryStatus->badgeClasses() }}">
+                            {{ $deliveryStatus->label() }}
+                        </span>
 
                     </td>
 
@@ -190,16 +182,49 @@
                     {{-- Aktionen --}}
                     <td class="px-4 py-4">
 
-                        <div class="flex flex-wrap justify-end gap-2">
+                        <div class="flex flex-wrap xl:min-w-72 justify-end gap-2">
 
-                            {{-- Bearbeiten --}}
+                            {{-- Vorschau bzw. Ansicht --}}
                             <button
                                 type="button"
-                                wire:click="editCircular({{ $circular->circularID }})"
+                                wire:click="openPreview({{ $circular->circularID }})"
                                 class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
-                                Bearbeiten
+                                {{ $deliveryStatus === \App\Enums\CircularStatus::Draft ? 'Vorschau' : 'Ansehen' }}
                             </button>
+
+
+                            {{-- Bearbeiten --}}
+                            @if($deliveryStatus === \App\Enums\CircularStatus::Sent)
+                                <button
+                                    type="button"
+                                    wire:click="editCircular({{ $circular->circularID }}, true)"
+                                    wire:confirm="Dieses Rundschreiben ist bereits versendet. Änderungen erreichen die bisherigen Empfänger nicht mehr, im Mitgliederbereich und in VEMA steht danach aber der geänderte Text statt des verschickten. Trotzdem bearbeiten?"
+                                    class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                >
+                                    Bearbeiten
+                                </button>
+                            @else
+                                <button
+                                    type="button"
+                                    wire:click="editCircular({{ $circular->circularID }})"
+                                    class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                >
+                                    {{ $deliveryStatus === \App\Enums\CircularStatus::PartiallySent ? 'Empfänger ändern' : 'Bearbeiten' }}
+                                </button>
+                            @endif
+
+
+                            {{-- Kopieren --}}
+                            @if($deliveryStatus !== \App\Enums\CircularStatus::Draft)
+                                <button
+                                    type="button"
+                                    wire:click="copyCircular({{ $circular->circularID }})"
+                                    class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                >
+                                    Kopieren
+                                </button>
+                            @endif
 
 
                             {{-- E-Mail --}}
@@ -330,7 +355,7 @@
 
                     <button
                         type="button"
-                        wire:click="$set('showCreateDialog', false)"
+                        wire:click="closeDialog"
                         class="rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100"
                     >
                         Schließen
@@ -341,6 +366,25 @@
 
                 {{-- Modal-Inhalt --}}
                 <div class="flex-1 space-y-6 overflow-y-auto p-6">
+
+                    @if($this->contentLocked())
+                        <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+                            <div class="font-semibold">{{ $title }}</div>
+
+                            <p class="mt-1">
+                                Dieses Rundschreiben ist teilweise versendet. Text, Betreff und Anhänge sind gesperrt, damit alle
+                                dasselbe bekommen. Du kannst Empfänger ergänzen und noch offene entfernen.
+                            </p>
+                        </div>
+                    @elseif($editingStatus === \App\Enums\CircularStatus::Sent)
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                            Dieses Rundschreiben ist bereits versendet. Änderungen am Text erreichen die bisherigen Empfänger nicht mehr.
+                            Ergänzte Empfänger bekommen den geänderten Text.
+                        </div>
+                    @endif
+
+
+                    @unless($this->contentLocked())
 
                     {{-- Titel --}}
                     <div>
@@ -416,36 +460,35 @@
                         </label>
 
                         <div
-                            wire:key="circular-editor-{{ $templateID ?? 'none' }}-{{ $editingCircularID ?? 'create' }}"
+                            wire:key="circular-editor-{{ $templateID ?? 'none' }}-{{ $editingCircularID ?? $copiedCircularID ?? 'create' }}"
                             wire:ignore
-                            x-data="{ quill: null }"
-                            x-init="
-                                quill = new Quill($refs.editor, {
-                                    theme: 'snow',
-                                    modules: {
-                                        toolbar: [
-                                            ['bold', 'italic', 'underline'],
-                                            [{ size: ['small', false, 'large', 'huge'] }],
-                                            [{ color: [] }],
-                                            [{ align: [] }],
-                                            [{ list: 'ordered' }, { list: 'bullet' }],
-                                            ['clean']
-                                        ]
-                                    }
-                                });
-
-                                quill.root.innerHTML = @js($bodyHtml) || '';
-
-                                quill.on('text-change', () => {
-                                    $wire.set('bodyHtml', quill.root.innerHTML, false);
-                                });
-                            "
+                            x-data="circularEditor(@js($bodyHtml))"
                             class="space-y-3"
                         >
                             <div
                                 x-ref="editor"
                                 class="min-h-[280px] bg-white"
                             ></div>
+
+                            <div class="rounded-lg bg-slate-50 p-3">
+                                <div class="mb-2 text-xs text-slate-600">
+                                    <span class="font-semibold">Platzhalter einfügen</span> – wird für jeden Empfänger ersetzt:
+                                </div>
+
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($this->placeholders() as $placeholder => $label)
+                                        <button
+                                            type="button"
+                                            x-on:mousedown.prevent
+                                            x-on:click="insertPlaceholder(@js($placeholder))"
+                                            title="{{ $placeholder }}"
+                                            class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                        >
+                                            {{ $label }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
 
                         @error('bodyHtml')
@@ -455,6 +498,9 @@
                         @enderror
 
                     </div>
+
+
+                    @endunless
 
 
                     {{-- Empfänger --}}
@@ -639,6 +685,7 @@
                                                     type="checkbox"
                                                     wire:model.live="selectedRecipients"
                                                     value="{{ $member->memberID }}"
+                                                    @disabled(in_array((string) $member->memberID, $sentMemberIDs, true))
                                                     class="h-4 w-4 rounded border-slate-300"
                                                 >
 
@@ -647,6 +694,9 @@
                                             <td class="px-4 py-2 text-sm text-slate-800">
                                                 {{ $member->surname }}
                                                 {{ $member->name }}
+                                                @if(in_array((string) $member->memberID, $sentMemberIDs, true))
+                                                    <span class="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">versendet</span>
+                                                @endif
                                             </td>
 
                                             <td class="px-4 py-2 text-sm text-slate-600">
@@ -733,6 +783,7 @@
                                                     type="checkbox"
                                                     wire:model.live="selectedExternalRecipients"
                                                     value="{{ $contact->externalContactID }}"
+                                                    @disabled(in_array((string) $contact->externalContactID, $sentExternalIDs, true))
                                                     class="h-4 w-4 rounded border-slate-300"
                                                 >
 
@@ -743,6 +794,9 @@
 
                                                 {{ $contact->surname }}
                                                 {{ $contact->name }}
+                                                @if(in_array((string) $contact->externalContactID, $sentExternalIDs, true))
+                                                    <span class="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">versendet</span>
+                                                @endif
 
                                             </td>
 
@@ -787,6 +841,8 @@
 
                     </div>
 
+
+                    @unless($this->contentLocked())
 
                     {{-- Neue Anhänge --}}
                     <div class="rounded-xl border border-slate-200 p-4">
@@ -868,7 +924,7 @@
                         <div class="rounded-xl border border-slate-200 p-4">
 
                             <div class="mb-3 font-medium text-slate-900">
-                                Bereits gespeicherte Anhänge
+                                {{ $copiedCircularID ? 'Übernommene Anhänge' : 'Bereits gespeicherte Anhänge' }}
                             </div>
 
 
@@ -900,7 +956,7 @@
                                         <button
                                             type="button"
                                             wire:click="removeExistingAttachment({{ $attachment['attachmentID'] }})"
-                                            wire:confirm="Diesen Anhang wirklich löschen?"
+                                            @unless($copiedCircularID) wire:confirm="Diesen Anhang wirklich löschen?" @endunless
                                             class="ml-3 rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
                                         >
                                             Entfernen
@@ -915,6 +971,9 @@
                         </div>
 
                     @endif
+
+
+                    @endunless
 
 
                     {{-- Versandübersicht beim Bearbeiten --}}
@@ -966,6 +1025,10 @@
 
                     <div class="text-xs text-slate-500">
 
+                        @error('editing')
+                            <p class="mb-1 font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+
                         @if($editingCircularID)
                             Bestehendes Rundschreiben bearbeiten
                         @else
@@ -975,11 +1038,20 @@
                     </div>
 
 
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap justify-end gap-2">
 
                         <button
                             type="button"
-                            wire:click="$set('showCreateDialog', false)"
+                            wire:click="openPreview"
+                            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                            Vorschau
+                        </button>
+
+
+                        <button
+                            type="button"
+                            wire:click="closeDialog"
                             class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                         >
                             Abbrechen
@@ -1010,6 +1082,11 @@
 
         </div>
 
+    @endif
+
+
+    @if($preview)
+        @include('livewire.circulars.partials.preview')
     @endif
 
 </div>

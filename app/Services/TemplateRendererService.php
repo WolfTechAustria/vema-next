@@ -9,6 +9,21 @@ use App\Models\Template;
 
 class TemplateRendererService
 {
+    /**
+     * Platzhalter, die in Rundschreiben ersetzt werden (siehe circular()).
+     *
+     * @var array<string, string>
+     */
+    public const CIRCULAR_PLACEHOLDERS = [
+        '{{salutation}}' => 'Anrede',
+        '{{first_name}}' => 'Vorname',
+        '{{last_name}}' => 'Nachname',
+        '{{full_name}}' => 'Vollständiger Name',
+        '{{street}}' => 'Straße',
+        '{{zip}}' => 'PLZ',
+        '{{city}}' => 'Ort',
+    ];
+
     public function membershipFeePrescription(
         Template $template,
         MembershipFeeEntry $entry

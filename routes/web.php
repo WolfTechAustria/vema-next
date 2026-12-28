@@ -300,6 +300,9 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
     Route::get('/circulars/{circular}/recipient/{member}/preview', [CircularController::class, 'previewRecipient'])
         ->name('circulars.recipient.preview');
 
+    Route::get('/circulars/letter-preview/{member}', [CircularController::class, 'previewLetter'])
+        ->name('circulars.letter-preview');
+
     Route::get('/circulars/{circular}/post-pdf', [CircularController::class, 'downloadPostBatch'])
         ->name('circulars.post-pdf');
 

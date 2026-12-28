@@ -137,6 +137,52 @@ document.addEventListener('alpine:init', () => {
 
     }));
 
+    /*
+     * Rundschreiben-Text. Quill bleibt außerhalb der Alpine-Daten: als
+     * reaktives Objekt funktionieren Cursor und Einfügen nicht zuverlässig.
+     */
+    Alpine.data('circularEditor', (bodyHtml) => {
+
+        let quill = null;
+
+        return {
+
+            init() {
+                quill = new Quill(this.$refs.editor, {
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            ['bold', 'italic', 'underline'],
+                            [{ size: ['small', false, 'large', 'huge'] }],
+                            [{ color: [] }],
+                            [{ align: [] }],
+                            [{ list: 'ordered' }, { list: 'bullet' }],
+                            ['clean'],
+                        ],
+                    },
+                });
+
+                quill.root.innerHTML = bodyHtml || '';
+
+                quill.on('text-change', () => {
+                    this.$wire.set('bodyHtml', quill.root.innerHTML, false);
+                });
+            },
+
+            insertPlaceholder(placeholder) {
+                const range = quill.getSelection(true) ?? { index: quill.getLength() - 1, length: 0 };
+
+                if (range.length > 0) {
+                    quill.deleteText(range.index, range.length, 'user');
+                }
+
+                quill.insertText(range.index, placeholder, 'user');
+                quill.setSelection(range.index + placeholder.length, 0, 'user');
+            },
+
+        };
+    });
+
     Alpine.data('templateEditor', (bodyHtml) => ({
 
         quill: null,
