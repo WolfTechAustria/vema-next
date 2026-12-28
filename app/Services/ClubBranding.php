@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use GdImage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +28,8 @@ class ClubBranding
         'signature_2' => ['column' => 'signatory_2_image_path', 'basename' => 'signature-2'],
     ];
 
+    private const PDF_LOGO_EDGE = 600;
+
     public function disk(): Filesystem
     {
         return Storage::disk('branding');
@@ -49,6 +52,56 @@ class ClubBranding
     public function logoPath(): ?string
     {
         return $this->path('logo');
+    }
+
+    /**
+     * Logo für PDFs, höchstens PDF_LOGO_EDGE Pixel groß. DomPDF entpackt PNGs
+     * mit Transparenz vollständig, ein großes Logo sprengt dabei das
+     * Speicherlimit. Die verkleinerte Fassung liegt neben dem Logo und wird
+     * nach einem neuen Upload neu erzeugt.
+     */
+    public function pdfLogoPath(): ?string
+    {
+        $path = $this->logoPath();
+        $size = $path === null ? false : @getimagesize($path);
+
+        if ($path === null || $size === false || max($size[0], $size[1]) <= self::PDF_LOGO_EDGE) {
+            return $path;
+        }
+
+        $directory = 'pdf-logo';
+        $relativePath = $directory.'/'.filemtime($path).'-'.substr(md5($path), 0, 8).'.png';
+
+        if (! $this->disk()->exists($relativePath)) {
+            app(MemoryLimit::class)->ensureForImage($path);
+            $source = @imagecreatefromstring((string) file_get_contents($path));
+
+            if ($source === false) {
+                return $path;
+            }
+
+            $this->disk()->deleteDirectory($directory);
+            $this->disk()->put($relativePath, $this->shrinkToPng($source));
+        }
+
+        return $this->disk()->path($relativePath);
+    }
+
+    private function shrinkToPng(GdImage $source): string
+    {
+        $scale = self::PDF_LOGO_EDGE / max(imagesx($source), imagesy($source));
+        $width = max(1, (int) round(imagesx($source) * $scale));
+        $height = max(1, (int) round(imagesy($source) * $scale));
+
+        $canvas = imagecreatetruecolor($width, $height);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+
+        ob_start();
+        imagepng($canvas, null, 9);
+
+        return (string) ob_get_clean();
     }
 
     public function letterheadPath(): ?string

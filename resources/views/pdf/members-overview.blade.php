@@ -101,7 +101,7 @@
 
         <td class="header-logo">
             @php
-                $clubLogoPath = app(\App\Services\ClubBranding::class)->logoPath();
+                $clubLogoPath = app(\App\Services\ClubBranding::class)->pdfLogoPath();
             @endphp
 
             @if($clubLogoPath)
