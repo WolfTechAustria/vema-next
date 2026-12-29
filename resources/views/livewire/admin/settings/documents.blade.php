@@ -249,6 +249,57 @@
 
         </div>
 
+        <h4 class="mb-1 mt-6 text-sm font-semibold text-slate-900">Eigener Mailserver (SMTP)</h4>
+
+        <p class="mb-4 text-sm text-slate-500">
+            Damit verschickt VEMA E-Mails über euer eigenes Postfach. Ohne Server gilt der Mailserver der Installation. Funktioniert euer Server einmal nicht, gehen Anmelde-Links, Codes und Passwort-Mails trotzdem hinaus.
+        </p>
+
+        <div class="grid gap-4 md:grid-cols-2">
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Server</label>
+                <input type="text" wire:model="smtp_host" placeholder="z. B. mail.example.at" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                @error('smtp_host')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Port und Verschlüsselung</label>
+                <select wire:model="smtp_port" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                    <option value="465">465 (SSL/TLS)</option>
+                    <option value="587">587 (STARTTLS)</option>
+                </select>
+                @error('smtp_port')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Benutzername</label>
+                <input type="text" wire:model="smtp_username" autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                @error('smtp_username')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Passwort</label>
+                <input
+                    type="password"
+                    wire:model="smtp_password"
+                    autocomplete="new-password"
+                    placeholder="{{ $hasStoredSmtpPassword ? 'gespeichert – leer lassen zum Behalten' : '' }}"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2"
+                >
+                @error('smtp_password')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+        </div>
+
         <h4 class="mb-1 mt-6 text-sm font-semibold text-slate-900">Gesendet-Ordner (IMAP)</h4>
 
         <p class="mb-4 text-sm text-slate-500">
@@ -331,12 +382,23 @@
 
             <button
                 type="button"
+                wire:click="sendTestMail"
+                wire:loading.attr="disabled"
+                wire:target="sendTestMail"
+                class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+                <span wire:loading.remove wire:target="sendTestMail">Testmail an mich senden</span>
+                <span wire:loading wire:target="sendTestMail">Wird gesendet …</span>
+            </button>
+
+            <button
+                type="button"
                 wire:click="testImap"
                 wire:loading.attr="disabled"
                 wire:target="testImap"
                 class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
             >
-                <span wire:loading.remove wire:target="testImap">Gespeicherte Verbindung testen</span>
+                <span wire:loading.remove wire:target="testImap">Gesendet-Ordner testen</span>
                 <span wire:loading wire:target="testImap">Wird getestet …</span>
             </button>
         </div>
