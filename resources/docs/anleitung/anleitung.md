@@ -653,12 +653,14 @@ Ein Verbandskalender enthält oft viele Termine, die nicht jeden betreffen. Mit 
 3. Mit **Angehakte zusammenfassen** machen Sie aus mehreren Vorschlägen eine Kategorie.
 4. **Angehakte übernehmen** legt die Kategorien an.
 
-**Selbst anlegen oder ändern:** Mit **+ Kategorie** bzw. **Bearbeiten** geben Sie Name und **Suchbegriffe** ein, einen je Zeile. Ein Termin passt, wenn alle Wörter einer Zeile im Titel vorkommen. Beispiel: Die Zeilen „Tiroler Meisterschaft“ und „TM“ finden beide Schreibweisen. Kurze Wörter bis drei Buchstaben müssen genau übereinstimmen. Darunter sehen Sie sofort, welche anstehenden Termine passen.
+**Selbst anlegen oder ändern:** Mit **+ Kategorie** bzw. **Bearbeiten** geben Sie Name und **Suchbegriffe** ein, einen je Zeile. Ein Termin passt, wenn alle Wörter einer Zeile im Titel vorkommen. Beispiel: Die Zeilen „Tiroler Meisterschaft“ und „TM“ finden beide Schreibweisen. Kurze Wörter bis drei Buchstaben müssen genau übereinstimmen. Ein Stern findet ein Wort auch am Ende eines längeren: „*sitzung“ trifft „Vorstandssitzung“. Darunter sehen Sie sofort, welche anstehenden Termine passen.
+
+**Ausnahmen:** Landet ein Termin in der falschen Kategorie, z. B. die „Jugendsportleitersitzung“ bei „Jugend“, tragen Sie ihn unter **Ausnahmen** ein. Am schnellsten geht es so: Klicken Sie bei der Kategorie auf **Termine zeigen** und beim Termin auf **Gehört nicht dazu**. VEMA übernimmt den Titel als Ausnahme und zeigt, welche Termine übrig bleiben. Danach **Speichern**. Bei neuen Vorschlägen nimmt VEMA Sitzungen, Versammlungen, Besprechungen und Konferenzen schon von selbst aus.
 
 **Gut zu wissen:**
 
 - Neue Termine ordnet VEMA automatisch zu, auch beim stündlichen Abgleich.
-- Passt ein Termin zu mehreren Kategorien, gehört er zu allen. Ausnahme: Der genauere Begriff geht vor – „Tiroler Meisterschaft“ zählt dann nicht auch zu „Meisterschaft“.
+- Passt ein Termin zu mehreren Kategorien, gehört er zu allen: „Tiroler Meisterschaft Jugend“ zählt zu „Tiroler Meisterschaft“ **und** „Jugend“. Unter **Termine zeigen** steht dann „auch in …“. Ein Mitglied sieht den Termin, solange es mindestens eine davon ausgewählt hat. Ausnahme: Der genauere Begriff geht vor – „Tiroler Meisterschaft“ zählt dann nicht auch zu „Meisterschaft“.
 - Termine **ohne Kategorie** sehen alle Mitglieder. Neue Kategorien sind für alle eingeschaltet, bis sie jemand abwählt.
 - Für wichtige Termine wie die Jahreshauptversammlung wählen Sie beim Termin **Kategorie: Keine**, dann kann sie niemand abwählen.
 - **Löschen** entfernt nur die Kategorie. Die Termine bleiben und sind wieder für alle sichtbar.

@@ -701,7 +701,7 @@ class Index extends Component
     {
         return app(EventCategorySuggester::class)->suggest(
             ClubEvent::query()->where('sourceID', $source->sourceID)->get()->toBase(),
-            ClubEventCategory::allKeywords()
+            ClubEventCategory::rules()
         ) !== [];
     }
 

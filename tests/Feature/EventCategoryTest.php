@@ -98,7 +98,19 @@ describe('suggestions', function () {
     it('skips what existing categories already cover', function () {
         $events = eventsTitled(['Jugendprobe', 'Jugendprobe', 'Jugendprobe']);
 
-        expect(app(EventCategorySuggester::class)->suggest($events, [['Jugendprobe']]))->toBe([]);
+        expect(app(EventCategorySuggester::class)->suggest($events, [['keywords' => ['Jugendprobe'], 'exceptions' => []]]))->toBe([]);
+    });
+
+    it('keeps meetings out of other categories and names overlaps', function () {
+        $suggestions = collect(app(EventCategorySuggester::class)->suggest(eventsTitled([
+            'OSM + Jugendsportleitersitzung', 'Jugendbundesliga', 'Jugend-Landesliga', 'Tiroler Meisterschaft LP',
+            'Tiroler Meisterschaft Mixed', 'Tiroler Meisterschaft Int. Klassen, Jugend 2',
+        ])))->keyBy('name');
+
+        expect($suggestions['Jugend'])
+            ->exceptions->toBe(['*sitzung'])
+            ->titles->toBe(['Jugendbundesliga', 'Jugend-Landesliga', 'Tiroler Meisterschaft Int. Klassen, Jugend 2 (auch in Tiroler Meisterschaft)'])
+            ->and($suggestions['Tiroler Meisterschaft'])->count->toBe(3)->exceptions->toBe([]);
     });
 });
 
@@ -112,7 +124,9 @@ describe('assignment', function () {
         'case and umlauts' => ['ÖSTERREICHISCHE MEISTERSCHAFT', ['österr. meisterschaft'], true],
         'short words are exact' => ['LGB Treffen', ['LG'], false],
         'second keyword' => ['TM Juniors', ['Tiroler Meisterschaft', 'TM'], true],
-        'empty keyword' => ['Probe', ['–', ''], false],
+        'asterisk inside a word' => ['Jugendsportleitersitzung', ['*sitzung'], true],
+        'asterisk needs the word' => ['Jugendlager', ['*sitzung'], false],
+        'empty keyword' => ['Probe', ['–', '', '*'], false],
     ]);
 
     it('lets an event belong to several categories but prefers the more precise one', function () {
@@ -227,6 +241,27 @@ describe('administration', function () {
         $component->call('delete', $category->categoryID);
         expect(ClubEventCategory::query()->count())->toBe(0)
             ->and(ClubEvent::query()->count())->toBe(1);
+    });
+
+    it('turns an event into an exception', function () {
+        ClubEventCategory::factory()->named('Tiroler Meisterschaft')->create();
+        $youth = ClubEventCategory::factory()->named('Jugend')->create();
+        categorizedEvent('Tiroler Meisterschaft Jugend 2');
+        $meeting = categorizedEvent('Jugendsportleitersitzung');
+
+        Livewire::test(Categories::class)
+            ->call('toggleEvents', $youth->categoryID)
+            ->assertSee('Jugendsportleitersitzung')
+            ->assertSee('auch in Tiroler Meisterschaft')
+            ->call('addException', $youth->categoryID, $meeting->eventID)
+            ->assertSet('exceptions', 'Jugendsportleitersitzung')
+            ->assertSee('1 ausgenommen')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        expect($youth->refresh()->exceptions)->toBe(['Jugendsportleitersitzung'])
+            ->and($youth->events()->pluck('title')->all())->toBe(['Tiroler Meisterschaft Jugend 2'])
+            ->and($meeting->categories()->count())->toBe(0);
     });
 
     it('offers suggestions after adding a calendar', function () {

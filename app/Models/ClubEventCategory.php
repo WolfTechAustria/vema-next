@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int $categoryID
  * @property string $name
  * @property list<string> $keywords
+ * @property list<string>|null $exceptions
  */
 class ClubEventCategory extends Model
 {
@@ -28,6 +29,7 @@ class ClubEventCategory extends Model
 
     protected $casts = [
         'keywords' => 'array',
+        'exceptions' => 'array',
     ];
 
     /**
@@ -38,16 +40,24 @@ class ClubEventCategory extends Model
     public const ACTIVITY_LABELS = [
         'name' => 'Name',
         'keywords' => 'Suchbegriffe',
+        'exceptions' => 'Ausnahmen',
     ];
 
     /**
-     * Suchbegriffe aller Kategorien.
+     * Regeln aller Kategorien.
      *
-     * @return list<list<string>>
+     * @return array<int, array{keywords: list<string>, exceptions: list<string>}> categoryID => Regel
      */
-    public static function allKeywords(): array
+    public static function rules(): array
     {
-        return array_values(self::query()->get()->map(fn (self $category) => $category->keywords)->all());
+        return self::query()
+            ->orderBy('categoryID')
+            ->get()
+            ->mapWithKeys(fn (self $category) => [$category->categoryID => [
+                'keywords' => $category->keywords,
+                'exceptions' => $category->exceptions ?? [],
+            ]])
+            ->all();
     }
 
     /**
@@ -58,6 +68,7 @@ class ClubEventCategory extends Model
         return [
             'name' => $this->name,
             'keywords' => $this->keywords,
+            'exceptions' => $this->exceptions ?? [],
         ];
     }
 
