@@ -26,7 +26,22 @@ class ClubEvent extends Model
 
     protected $guarded = [];
 
+    /**
+     * Kategorie nach den Suchbegriffen zuordnen (EventCategorizer) …
+     */
+    public const CATEGORY_AUTO = 'auto';
+
+    /**
+     * … oder beim Termin selbst gewählt (auch „Keine“).
+     */
+    public const CATEGORY_MANUAL = 'manual';
+
+    protected $attributes = [
+        'category_mode' => self::CATEGORY_AUTO,
+    ];
+
     protected $casts = [
+        'external_categories' => 'array',
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'all_day' => 'boolean',
@@ -50,6 +65,7 @@ class ClubEvent extends Model
         'rsvp_enabled' => 'Zu-/Absage möglich',
         'show_on_homepage' => 'Auf der Homepage',
         'members' => 'Sichtbar für',
+        'category' => 'Kategorie',
         'series' => 'Wiederholung',
     ];
 
@@ -75,6 +91,9 @@ class ClubEvent extends Model
             'members' => $this->members->isEmpty()
                 ? 'alle Mitglieder'
                 : $this->members->map(fn (Member $member) => $member->full_name)->all(),
+            'category' => $this->category_mode === self::CATEGORY_MANUAL
+                ? ($this->categories()->pluck('name')->implode(', ') ?: 'Keine')
+                : 'Automatisch nach Titel',
         ];
     }
 
@@ -102,6 +121,14 @@ class ClubEvent extends Model
     public function source(): BelongsTo
     {
         return $this->belongsTo(ClubEventSource::class, 'sourceID', 'sourceID');
+    }
+
+    /**
+     * @return BelongsToMany<ClubEventCategory, $this>
+     */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(ClubEventCategory::class, 'tb_event_category_assignments', 'eventID', 'categoryID', 'eventID', 'categoryID');
     }
 
     public function series(): BelongsTo
@@ -156,12 +183,37 @@ class ClubEvent extends Model
     }
 
     /**
+     * Ohne Termine, deren Kategorien das Mitglied alle abgewählt hat. Immer
+     * dabei sind Termine ohne Kategorie, gezielt für das Mitglied
+     * freigegebene und zugesagte Termine.
+     *
+     * @param  Builder<ClubEvent>  $query
+     * @return Builder<ClubEvent>
+     */
+    public function scopeChosenBy(Builder $query, Member $member): Builder
+    {
+        return $query->where(function (Builder $query) use ($member) {
+            $query->whereDoesntHave('categories')
+                ->orWhereHas('categories', fn (Builder $query) => $query->whereNotIn(
+                    'tb_event_categories.categoryID',
+                    $member->hiddenEventCategories()->select('tb_event_categories.categoryID')
+                ))
+                ->orWhereHas('members', fn (Builder $query) => $query->where('tb_members.memberID', $member->memberID))
+                ->orWhereHas('responses', fn (Builder $query) => $query
+                    ->where('memberID', $member->memberID)
+                    ->where('status', EventResponseStatus::Attending));
+        });
+    }
+
+    /**
      * Inhalt des persönlichen iCal-Abos: eigene Termine plus Termine der
-     * Quellen, die das Mitglied ausdrücklich übernommen hat.
+     * Quellen, die das Mitglied ausdrücklich übernommen hat, jeweils ohne
+     * abgewählte Kategorien.
      */
     public function scopeInCalendarOf(Builder $query, Member $member): Builder
     {
         return $query->visibleTo($member)
+            ->chosenBy($member)
             ->where(function (Builder $query) use ($member) {
                 $query->whereNull('sourceID')
                     ->orWhereIn('sourceID', $member->subscribedEventSources()->select('tb_event_sources.sourceID'));

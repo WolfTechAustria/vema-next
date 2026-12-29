@@ -315,6 +315,17 @@ class Member extends Model
     }
 
     /**
+     * Terminkategorien, die das Mitglied nicht sehen will.
+     *
+     * @return BelongsToMany<ClubEventCategory, $this>
+     */
+    public function hiddenEventCategories(): BelongsToMany
+    {
+        return $this->belongsToMany(ClubEventCategory::class, 'tb_member_hidden_event_categories', 'memberID', 'categoryID', 'memberID', 'categoryID')
+            ->withTimestamps();
+    }
+
+    /**
      * Freigaben der eigenen Dienste an andere Mitglieder.
      */
     public function dutySharesGiven(): HasMany

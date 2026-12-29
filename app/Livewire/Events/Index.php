@@ -5,20 +5,26 @@ namespace App\Livewire\Events;
 use App\Enums\EventResponseStatus;
 use App\Enums\PushCategory;
 use App\Models\ClubEvent;
+use App\Models\ClubEventCategory;
 use App\Models\ClubEventSeries;
 use App\Models\ClubEventSource;
 use App\Models\Member;
 use App\Services\ActivityLogger;
 use App\Services\ClubEventSeriesService;
 use App\Services\EventAttendance;
+use App\Services\EventCategorizer;
+use App\Services\EventCategorySuggester;
 use App\Services\ExternalCalendarException;
 use App\Services\ExternalCalendarSyncService;
 use App\Services\FederationCalendar;
 use App\Services\PushNotifier;
 use App\Services\TenantManager;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class Index extends Component
@@ -51,6 +57,11 @@ class Index extends Component
      * @var array<int, string>
      */
     public array $selectedMembers = [];
+
+    /**
+     * Kategorie: auto (nach Titel), none oder eine categoryID.
+     */
+    public string $category = ClubEvent::CATEGORY_AUTO;
 
     public ?int $editingEventID = null;
 
@@ -128,8 +139,10 @@ class Index extends Component
             'shareWithClubs' => ['boolean'],
             'selectedMembers' => ['array'],
             'selectedMembers.*' => ['integer', Rule::exists('tb_members', 'memberID')],
+            'category' => ['required', $this->categoryRule()],
         ], [], [
             'title' => 'Titel',
+            'category' => 'Kategorie',
             'startDate' => 'Datum',
             'startTime' => 'Beginn',
             'endDate' => 'Enddatum',
@@ -163,11 +176,13 @@ class Index extends Component
             'rsvp_enabled' => $this->rsvpEnabled,
             'show_on_homepage' => $this->showOnHomepage,
             'share_with_clubs' => $this->isFederation() && $this->shareWithClubs,
+            'category_mode' => $this->category === ClubEvent::CATEGORY_AUTO ? ClubEvent::CATEGORY_AUTO : ClubEvent::CATEGORY_MANUAL,
         ];
 
         if ($savesSeries) {
             $this->saveSeries($seriesService, $attributes);
             $this->publishSharedEvents();
+            $this->dispatch('events-changed');
 
             return;
         }
@@ -187,6 +202,7 @@ class Index extends Component
 
         // Keine Auswahl = für alle Mitglieder sichtbar.
         $event->members()->sync(array_map('intval', $this->selectedMembers));
+        $this->applyCategory(fn (Builder $query) => $query->whereKey($event->eventID));
 
         if ($before === null) {
             $this->pushNewEvent($event, array_map('intval', $this->selectedMembers), 'Neuer Termin', $event->title.' – '.$event->formattedPeriod());
@@ -196,12 +212,37 @@ class Index extends Component
 
         $this->logEventSaved($event->fresh(), $before);
         $this->publishSharedEvents();
+        $this->dispatch('events-changed');
 
         $this->resetForm();
     }
 
     /**
-     * Neuer (künftiger) Termin: an die ausgewählten bzw. alle aktiven Mitglieder.
+     * @param  callable(Builder<ClubEvent>): mixed  $constrain
+     */
+    private function applyCategory(callable $constrain): void
+    {
+        app(EventCategorizer::class)->choose($this->category, $constrain);
+    }
+
+    private function categoryRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! in_array($value, [ClubEvent::CATEGORY_AUTO, 'none'], true) && ! ClubEventCategory::query()->whereKey($value)->exists()) {
+                $fail('Diese Kategorie gibt es nicht mehr.');
+            }
+        };
+    }
+
+    /**
+     * Auswahlliste im Formular nach Änderungen im Abschnitt Kategorien erneuern.
+     */
+    #[On('event-categories-changed')]
+    public function refreshCategories(): void {}
+
+    /**
+     * Neuer (künftiger) Termin: an die ausgewählten bzw. alle aktiven
+     * Mitglieder, außer sie haben die Kategorien des Termins abgewählt.
      *
      * @param  list<int>  $memberIDs
      */
@@ -211,9 +252,17 @@ class Index extends Component
             return;
         }
 
+        $categoryIDs = $event->categories()->pluck('tb_event_categories.categoryID')->all();
+
         $members = Member::query()
             ->where('active', true)
             ->when($memberIDs !== [], fn ($query) => $query->whereIn('memberID', $memberIDs))
+            ->when($memberIDs === [] && $categoryIDs !== [], fn ($query) => $query->whereHas(
+                'hiddenEventCategories',
+                fn ($query) => $query->whereIn('tb_event_categories.categoryID', $categoryIDs),
+                '<',
+                count($categoryIDs)
+            ))
             ->get();
 
         app(PushNotifier::class)->toMembers($members, PushCategory::Events, $title, $body, route('member.events'), 'event-'.$event->eventID);
@@ -249,6 +298,9 @@ class Index extends Component
         $this->rsvpEnabled = $event->rsvp_enabled;
         $this->showOnHomepage = $event->show_on_homepage;
         $this->shareWithClubs = $event->share_with_clubs;
+        $this->category = $event->category_mode === ClubEvent::CATEGORY_AUTO
+            ? ClubEvent::CATEGORY_AUTO
+            : (string) ($event->categories()->value('tb_event_categories.categoryID') ?? 'none');
         $this->selectedMembers = $event->members()
             ->pluck('tb_members.memberID')
             ->map(fn ($memberID) => (string) $memberID)
@@ -424,6 +476,7 @@ class Index extends Component
 
         if (! $this->editingEventID) {
             $result = $seriesService->create($attributes, $rule, $memberIDs);
+            $this->applyCategory(fn (Builder $query) => $query->where('seriesID', $result['series']->seriesID));
             $first = $result['series']->events()->orderBy('starts_at')->first();
 
             ActivityLogger::log(
@@ -459,6 +512,7 @@ class Index extends Component
 
         $before = $this->seriesSnapshot($event);
         $result = $seriesService->updateFollowing($event, $attributes, $rule, $memberIDs);
+        $this->applyCategory(fn (Builder $query) => $query->where('seriesID', $result['series']->seriesID));
         $first = $result['series']->events()->orderBy('starts_at')->first();
 
         $details = ActivityLogger::changes($before, $this->seriesSnapshot($first), ClubEvent::ACTIVITY_LABELS);
@@ -581,6 +635,8 @@ class Index extends Component
             'show_on_homepage' => $this->sourceShowOnHomepage,
         ];
 
+        $isNew = $this->editingSourceID === null;
+
         if ($this->editingSourceID) {
             $source = ClubEventSource::query()->whereNull('federation_id')->findOrFail($this->editingSourceID);
             $before = $source->activitySnapshot();
@@ -632,6 +688,21 @@ class Index extends Component
         } else {
             session()->flash('success', 'Kalender „'.$source->name.'“ wurde gespeichert.');
         }
+
+        $this->dispatch('events-changed');
+
+        if ($isNew && ! $source->last_sync_error && $this->hasCategorySuggestions($source)) {
+            session()->flash('success', 'Kalender „'.$source->name.'“ wurde gespeichert. Unten bei „Kategorien“ findest du passende Vorschläge.');
+            $this->dispatch('suggest-event-categories');
+        }
+    }
+
+    private function hasCategorySuggestions(ClubEventSource $source): bool
+    {
+        return app(EventCategorySuggester::class)->suggest(
+            ClubEvent::query()->where('sourceID', $source->sourceID)->get()->toBase(),
+            ClubEventCategory::allKeywords()
+        ) !== [];
     }
 
     public function editSource(int $sourceID): void
@@ -674,6 +745,8 @@ class Index extends Component
         } else {
             session()->flash('success', $source->name.': '.$count.' Termine synchronisiert.');
         }
+
+        $this->dispatch('events-changed');
     }
 
     public function deleteSource(int $sourceID): void
@@ -797,6 +870,7 @@ class Index extends Component
             'showOnHomepage',
             'shareWithClubs',
             'selectedMembers',
+            'category',
             'editingEventID',
             'repeat',
             'repeatInterval',
@@ -910,6 +984,7 @@ class Index extends Component
             ->when(! $this->showPast, fn ($query) => $query->limit($this->visibleUpcomingCount))
             ->with([
                 'source',
+                'categories',
                 'responses.member',
                 'members',
                 'series' => fn ($query) => $query->withMin('events', 'starts_at'),
@@ -944,6 +1019,7 @@ class Index extends Component
                 ->get(['memberID', 'name', 'surname']),
             'hiddenEventsCount' => $totalEvents - $events->count(),
             'responseOverview' => $responseOverview,
+            'categories' => ClubEventCategory::query()->orderBy('name')->get(['categoryID', 'name']),
             'canManageAttendance' => EventAttendance::canManage(),
             'sources' => ClubEventSource::query()->withCount('events')->orderBy('name')->get(),
             'isFederation' => $this->isFederation(),

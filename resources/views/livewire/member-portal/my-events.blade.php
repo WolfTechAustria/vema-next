@@ -2,15 +2,74 @@
 
     @include('partials.flash-messages')
 
+    @if($categories->isNotEmpty())
+        <!-- Auswahl -->
+        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="font-semibold text-slate-900">
+                1. Was interessiert dich?
+            </h3>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Deine Auswahl gilt für dein Kalender-Abo. Du kannst sie jederzeit ändern,
+                dein Handy übernimmt das beim nächsten Abgleich.
+            </p>
+
+            @if($sources->isNotEmpty())
+                @include('livewire.member-portal.partials.calendar-sources')
+            @endif
+
+            <div class="mt-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-sm font-semibold text-slate-900">
+                        Kategorien
+                    </h4>
+
+                    <div class="flex gap-3 text-sm font-medium text-slate-600">
+                        <button type="button" wire:click="chooseAllCategories(true)" class="hover:text-slate-900">Alle</button>
+                        <button type="button" wire:click="chooseAllCategories(false)" class="hover:text-slate-900">Keine</button>
+                    </div>
+                </div>
+
+                <p class="mt-1 text-sm text-slate-500">
+                    Abgewählte Kategorien verschwinden auch aus der Terminliste unten. Termine ohne
+                    Kategorie, für dich persönlich freigegebene und zugesagte Termine siehst du immer.
+                </p>
+
+                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                    @foreach($categories as $category)
+                        <label
+                            wire:key="event-category-{{ $category->categoryID }}-{{ in_array($category->categoryID, $hiddenCategoryIDs, true) ? 'off' : 'on' }}"
+                            class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5 hover:bg-slate-50"
+                        >
+                            <input
+                                type="checkbox"
+                                wire:click="toggleCategory({{ $category->categoryID }})"
+                                @checked(! in_array($category->categoryID, $hiddenCategoryIDs, true))
+                                class="mt-0.5 h-4 w-4 rounded border-slate-300"
+                            >
+
+                            <span class="min-w-0 text-sm">
+                                <span class="block font-medium text-slate-900">{{ $category->name }}</span>
+                                <span class="block text-xs text-slate-500">
+                                    {{ $category->upcoming_count }} {{ $category->upcoming_count === 1 ? 'Termin' : 'Termine' }}@if($category->calendar_count < $category->upcoming_count), {{ $category->calendar_count === 0 ? 'noch nicht' : 'nur '.$category->calendar_count }} im Abo – Kalender oben einschalten @endif
+                                </span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     <!-- Kalender-Abo -->
     <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 class="font-semibold text-slate-900">
-            Kalender-Abo
+            {{ $categories->isNotEmpty() ? '2. Zum Kalender am Handy hinzufügen' : 'Kalender-Abo' }}
         </h3>
 
         <p class="mt-1 text-sm text-slate-500">
             Dieser Link kann in Google Kalender, Apple Kalender oder Outlook
-            als Kalender-Abo hinzugefügt werden. Er enthält alle Vereinstermine,
+            als Kalender-Abo hinzugefügt werden. Er enthält {{ $categories->isNotEmpty() ? 'die oben ausgewählten Termine' : 'alle Vereinstermine' }},
             für die du nicht abgesagt hast, und deine Dienste – es ist derselbe
             Link wie unter „Mein Dienstplan“.
         </p>
@@ -41,39 +100,8 @@
             </button>
         </div>
 
-        @if($sources->isNotEmpty())
-            <div class="mt-6 border-t border-slate-100 pt-4">
-                <h4 class="text-sm font-semibold text-slate-900">
-                    Weitere Kalender ins Abo übernehmen
-                </h4>
-
-                <p class="mt-1 text-sm text-slate-500">
-                    Termine aus diesen Kalendern siehst du immer hier im Portal.
-                    In dein Kalender-Abo kommen sie nur, wenn du sie einschaltest.
-                </p>
-
-                <div class="mt-3 divide-y divide-slate-100">
-                    @foreach($sources as $source)
-                        @php($isSubscribed = in_array($source->sourceID, $subscribedSourceIDs, true))
-
-                        <div wire:key="event-source-{{ $source->sourceID }}" class="flex items-center justify-between gap-4 py-3">
-                            <span class="text-sm text-slate-700">
-                                {{ $source->name }}
-                            </span>
-
-                            <button
-                                type="button"
-                                wire:click="toggleSourceSubscription({{ $source->sourceID }})"
-                                aria-label="{{ $source->name }} ins Kalender-Abo übernehmen"
-                                aria-pressed="{{ $isSubscribed ? 'true' : 'false' }}"
-                                class="{{ $isSubscribed ? 'bg-emerald-600' : 'bg-slate-300' }} relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition"
-                            >
-                                <span class="{{ $isSubscribed ? 'translate-x-6' : 'translate-x-1' }} inline-block h-4 w-4 transform rounded-full bg-white transition"></span>
-                            </button>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
+        @if($categories->isEmpty() && $sources->isNotEmpty())
+            @include('livewire.member-portal.partials.calendar-sources')
         @endif
     </section>
 
@@ -84,6 +112,18 @@
                 Anstehende Termine
             </h3>
         </div>
+
+        @if($notChosenCount > 0 || $showHidden)
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-6 py-2.5 text-sm text-slate-600">
+                @if($showHidden)
+                    <span>Alle Termine werden angezeigt.</span>
+                    <button type="button" wire:click="$set('showHidden', false)" class="font-medium text-slate-700 hover:text-slate-900">Nur meine Auswahl</button>
+                @else
+                    <span>{{ $notChosenCount }} {{ $notChosenCount === 1 ? 'Termin' : 'Termine' }} ausgeblendet</span>
+                    <button type="button" wire:click="$set('showHidden', true)" class="font-medium text-slate-700 hover:text-slate-900">Alle anzeigen</button>
+                @endif
+            </div>
+        @endif
 
         @forelse ($events as $event)
             @php($response = $event->responseFor($member))

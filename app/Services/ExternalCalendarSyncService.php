@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -33,6 +34,8 @@ use Throwable;
  */
 class ExternalCalendarSyncService
 {
+    public function __construct(private EventCategorizer $categorizer) {}
+
     /**
      * Synchronisiert eine Quelle und liefert die Anzahl der Termine im Feed.
      * Fehler werden an der Quelle vermerkt; bestehende Termine bleiben dann
@@ -188,6 +191,8 @@ class ExternalCalendarSyncService
                 ->where('starts_at', '>=', $this->toLocal($windowStart))
                 ->whereNotIn('external_uid', array_keys($attributesByUid))
                 ->delete();
+
+            $this->categorizer->assign(fn (Builder $query) => $query->where('sourceID', $source->sourceID));
         });
     }
 
@@ -235,7 +240,7 @@ class ExternalCalendarSyncService
     }
 
     /**
-     * @return array{external_uid: string, title: string, description: ?string, location: ?string, starts_at: Carbon, ends_at: ?Carbon, all_day: bool}|null
+     * @return array{external_uid: string, title: string, description: ?string, location: ?string, starts_at: Carbon, ends_at: ?Carbon, all_day: bool, external_categories: ?list<string>}|null
      */
     private function mapEvent(VEvent $vevent): ?array
     {
@@ -272,7 +277,25 @@ class ExternalCalendarSyncService
             'starts_at' => $startsAt,
             'ends_at' => $endsAt,
             'all_day' => $allDay,
+            'external_categories' => $this->externalCategories($vevent),
         ];
+    }
+
+    /**
+     * @param  VEvent<mixed>  $vevent
+     * @return list<string>|null
+     */
+    private function externalCategories(VEvent $vevent): ?array
+    {
+        $categories = [];
+
+        foreach ($vevent->select('CATEGORIES') as $property) {
+            foreach ($property->getParts() as $category) {
+                $categories[] = Str::limit(trim((string) $category), 100, '');
+            }
+        }
+
+        return array_values(array_unique(array_filter($categories))) ?: null;
     }
 
     /**
