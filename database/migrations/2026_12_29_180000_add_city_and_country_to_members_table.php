@@ -15,11 +15,15 @@ return new class extends Migration
      */
     public function up(): void
     {
+        $originalSqlMode = $this->allowZeroDates();
+
         Schema::table('tb_members', function (Blueprint $table) {
             $table->string('zip', 10)->nullable()->change();
             $table->string('city', 100)->nullable()->after('zip');
             $table->string('country', 60)->default(PostcodeDirectory::AUSTRIA)->after('city');
         });
+
+        $this->restoreSqlMode($originalSqlMode);
 
         Schema::table('tb_member_applications', function (Blueprint $table) {
             $table->string('country', 60)->default(PostcodeDirectory::AUSTRIA)->after('city');
@@ -37,6 +41,31 @@ return new class extends Migration
     {
         Schema::table('tb_members', fn (Blueprint $table) => $table->dropColumn(['city', 'country']));
         Schema::table('tb_member_applications', fn (Blueprint $table) => $table->dropColumn('country'));
+    }
+
+    /**
+     * Alte Datensätze können das Leerdatum 0000-00-00 enthalten. MySQL
+     * schreibt beim Ändern der PLZ alle Zeilen neu und bräche daran ab.
+     */
+    private function allowZeroDates(): ?string
+    {
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return null;
+        }
+
+        $originalSqlMode = DB::selectOne('SELECT @@SESSION.sql_mode AS mode')->mode;
+        $modes = array_diff(explode(',', $originalSqlMode), ['NO_ZERO_DATE', 'NO_ZERO_IN_DATE']);
+
+        DB::statement('SET SESSION sql_mode = ?', [implode(',', $modes)]);
+
+        return $originalSqlMode;
+    }
+
+    private function restoreSqlMode(?string $sqlMode): void
+    {
+        if ($sqlMode !== null) {
+            DB::statement('SET SESSION sql_mode = ?', [$sqlMode]);
+        }
     }
 
     /**
