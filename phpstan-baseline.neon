@@ -217,12 +217,6 @@ parameters:
 			path: app/Http/Controllers/CircularController.php
 
 		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/CircularController.php
-
-		-
 			message: '#^Cannot call method translatedFormat\(\) on Carbon\\CarbonImmutable\|string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -321,12 +315,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\MemberController\:\:downloadOverview\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MemberController.php
-
-		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/MemberController.php
 
@@ -772,12 +760,6 @@ parameters:
 			message: '#^Property App\\Livewire\\Circulars\\Index\:\:\$selectedRecipients type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Livewire/Circulars/Index.php
-
-		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
 			path: app/Livewire/Circulars/Index.php
 
 		-
@@ -1603,18 +1585,6 @@ parameters:
 			path: app/Livewire/MemberPortal/Profile.php
 
 		-
-			message: '#^Property App\\Livewire\\MemberPortal\\Profile\:\:\$zip \(string\) does not accept int\|string\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Livewire/MemberPortal/Profile.php
-
-		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Livewire/MemberPortal/Profile.php
-
-		-
 			message: '#^Relation ''emails'' is not found in App\\Models\\Member model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
@@ -1779,12 +1749,6 @@ parameters:
 		-
 			message: '#^Method App\\Livewire\\Members\\Edit\:\:save\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Livewire/Members/Edit.php
-
-		-
-			message: '#^Parameter \#1 \$value of method App\\Livewire\\Members\\Edit\:\:sanitizeZip\(\) expects string, int\|string given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Livewire/Members/Edit.php
 
@@ -2031,12 +1995,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$memberHonor of method App\\Services\\MemberHonors\:\:update\(\) expects App\\Models\\MemberHonor, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Livewire/Members/Show.php
-
-		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Livewire/Members/Show.php
 
@@ -2323,12 +2281,6 @@ parameters:
 			path: app/Mail/CircularMail.php
 
 		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Mail/CircularMail.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\DutyPlanAssignment\:\:\$event\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2505,12 +2457,6 @@ parameters:
 		-
 			message: '#^Method App\\Models\\CircularRecipient\:\:emailHousehold\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CircularRecipient\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, static\(App\\Models\\CircularRecipient\)\>\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Models/CircularRecipient.php
-
-		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Models/CircularRecipient.php
 
@@ -3003,12 +2949,6 @@ parameters:
 		-
 			message: '#^Method App\\Models\\Member\:\:circularRecipients\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
-			count: 1
-			path: app/Models/Member.php
-
-		-
-			message: '#^Method App\\Models\\Member\:\:city\(\) has no return type specified\.$#'
-			identifier: missingType.return
 			count: 1
 			path: app/Models/Member.php
 
@@ -3650,12 +3590,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Services/BoardFunctionService.php
-
-		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/CircularPdfService.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:events\(\)\.$#'
@@ -4414,12 +4348,6 @@ parameters:
 			path: app/Services/MemberApplications.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Member\:\:\$city\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/MemberColumns.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Member\:\:\$emails\.$#'
 			identifier: property.notFound
 			count: 1
@@ -4822,18 +4750,6 @@ parameters:
 			path: app/Services/TemplateRendererService.php
 
 		-
-			message: '#^Parameter \#2 \$replace of function str_replace expects array\<string\>\|string, array\<int, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/TemplateRendererService.php
-
-		-
-			message: '#^Relation ''city'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/TemplateRendererService.php
-
-		-
 			message: '#^Relation ''member'' is not found in App\\Models\\MembershipFeeEntry model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -4848,7 +4764,7 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>city" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 4
+			count: 1
 			path: app/Services/TemplateRendererService.php
 
 		-

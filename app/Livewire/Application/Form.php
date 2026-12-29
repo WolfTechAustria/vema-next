@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Application;
 
-use App\Models\City;
+use App\Livewire\Concerns\EditsPostalAddress;
 use App\Models\MemberField;
 use App\Models\Setting;
 use App\Services\MemberApplications;
@@ -19,6 +19,8 @@ use Livewire\Component;
  */
 class Form extends Component
 {
+    use EditsPostalAddress;
+
     /**
      * Anmeldungen je IP und Stunde.
      */
@@ -38,10 +40,6 @@ class Form extends Component
     public string $dateOfBirth = '';
 
     public string $street = '';
-
-    public string $zip = '';
-
-    public string $city = '';
 
     public string $email = '';
 
@@ -85,15 +83,6 @@ class Form extends Component
         }
     }
 
-    public function updatedZip(string $value): void
-    {
-        $this->zip = trim($value);
-
-        if ($this->city === '' && preg_match('/^\d{4}$/', $this->zip)) {
-            $this->city = (string) City::query()->where('zip', $this->zip)->value('city');
-        }
-    }
-
     public function isMinor(): bool
     {
         if ($this->dateOfBirth === '') {
@@ -133,8 +122,7 @@ class Form extends Component
 
         if ($settings->shows('address')) {
             $rules['street'] = [$required('address'), 'string', 'max:255'];
-            $rules['zip'] = [$required('address'), 'regex:/^\d{4,5}$/'];
-            $rules['city'] = [$required('address'), 'string', 'max:100'];
+            $rules = [...$rules, ...$this->postalAddressRules($settings->requires('address'))];
         }
 
         if ($settings->shows('phone')) {
@@ -172,7 +160,7 @@ class Form extends Component
         return [
             'required' => 'Bitte ausfüllen.',
             'email.email' => 'Bitte eine gültige E-Mail-Adresse eingeben (z. B. name@beispiel.at).',
-            'zip.regex' => 'Bitte eine gültige Postleitzahl eingeben.',
+            ...$this->postalAddressMessages(),
             'phone.regex' => 'Bitte nur Ziffern, Leerzeichen und + / - verwenden.',
             'dateOfBirth.before' => 'Bitte ein gültiges Geburtsdatum eingeben.',
             'dateOfBirth.after' => 'Bitte ein gültiges Geburtsdatum eingeben.',
@@ -202,7 +190,7 @@ class Form extends Component
             return;
         }
 
-        foreach (['name', 'surname', 'email', 'street', 'zip', 'city', 'phone', 'place', 'guardianName'] as $field) {
+        foreach (['name', 'surname', 'email', 'street', 'zip', 'city', 'otherCountry', 'phone', 'place', 'guardianName'] as $field) {
             $this->{$field} = trim($this->{$field});
         }
 
@@ -243,8 +231,7 @@ class Form extends Component
             'surname' => $validated['surname'],
             'dateOfBirth' => ($validated['dateOfBirth'] ?? '') ?: null,
             'street' => ($validated['street'] ?? '') ?: null,
-            'zip' => ($validated['zip'] ?? '') ?: null,
-            'city' => ($validated['city'] ?? '') ?: null,
+            ...($settings->shows('address') ? $this->postalAddressValues() : []),
             'email' => $validated['email'],
             'phone' => ($validated['phone'] ?? '') ?: null,
             'membership_type' => $type['label'] ?? null,

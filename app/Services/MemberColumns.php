@@ -32,6 +32,7 @@ class MemberColumns
         'street' => 'Straße',
         'zip' => 'PLZ',
         'city' => 'Ort',
+        'country' => 'Land',
         'email' => 'E-Mail',
         'phone' => 'Telefon',
         'membership' => 'Mitgliedsart',
@@ -124,7 +125,6 @@ class MemberColumns
     public function relationsFor(array $keys): array
     {
         $relations = [
-            'city' => 'city',
             'email' => 'emails',
             'phone' => 'phones',
             'board_functions' => 'currentBoardFunctionAssignments.boardFunction',
@@ -164,8 +164,9 @@ class MemberColumns
             'age' => $member->dateOfBirth ? (string) $member->dateOfBirth->age : null,
             'date_of_join' => $member->dateOfJoin?->format('d.m.Y'),
             'street' => $member->street,
-            'zip' => $member->zip !== null ? (string) $member->zip : null,
-            'city' => $member->city?->city,
+            'zip' => $member->zip,
+            'city' => $member->city,
+            'country' => $member->country,
             'email' => $member->emails->pluck('email')->join(', ') ?: null,
             'phone' => $member->phones->pluck('phoneNumber')->filter()->join(', ') ?: null,
             'membership' => implode(', ', array_filter([

@@ -122,7 +122,7 @@ class Index extends Component
     public function export(MemberColumns $columns): BinaryFileResponse
     {
         $members = $this->filteredQuery()
-            ->with(['city', ...$columns->relationsFor(array_keys($columns->catalog()))])
+            ->with($columns->relationsFor(array_keys($columns->catalog())))
             ->get();
 
         return Excel::download(new MembersExport($members), 'mitglieder-'.now()->format('Y-m-d').'.xlsx');

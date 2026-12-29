@@ -4,6 +4,7 @@ namespace App\Livewire\Members;
 
 use App\Enums\MemberApplicationStatus;
 use App\Enums\MembershipKind;
+use App\Livewire\Concerns\EditsPostalAddress;
 use App\Models\Member;
 use App\Models\MemberApplication;
 use App\Services\ActivityLogger;
@@ -20,6 +21,8 @@ use Livewire\Component;
  */
 class ApplicationShow extends Component
 {
+    use EditsPostalAddress;
+
     #[Locked]
     public MemberApplication $application;
 
@@ -34,10 +37,6 @@ class ApplicationShow extends Component
     public string $dateOfBirth = '';
 
     public string $street = '';
-
-    public string $zip = '';
-
-    public string $city = '';
 
     public string $email = '';
 
@@ -68,8 +67,7 @@ class ApplicationShow extends Component
         $this->surname = $application->surname;
         $this->dateOfBirth = (string) $application->dateOfBirth?->toDateString();
         $this->street = (string) $application->street;
-        $this->zip = (string) $application->zip;
-        $this->city = (string) $application->city;
+        $this->fillPostalAddress($application->zip, $application->city, $application->country);
         $this->email = $application->email;
         $this->phone = (string) $application->phone;
         $this->membershipKind = (string) $application->membership_kind?->value;
@@ -100,14 +98,11 @@ class ApplicationShow extends Component
             'surname' => ['required', 'string', 'max:100'],
             'dateOfBirth' => ['nullable', 'date_format:Y-m-d'],
             'street' => ['nullable', 'string', 'max:255'],
-            'zip' => ['nullable', 'regex:/^\d{4,5}$/'],
-            'city' => ['nullable', 'string', 'max:100'],
+            ...$this->postalAddressRules(),
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:100'],
             'membershipKind' => ['nullable', Rule::enum(MembershipKind::class)],
-        ], [
-            'zip.regex' => 'Bitte eine gültige Postleitzahl eingeben.',
-        ]);
+        ], $this->postalAddressMessages());
 
         $before = $this->application->activitySnapshot();
 
@@ -117,8 +112,7 @@ class ApplicationShow extends Component
             'surname' => trim($validated['surname']),
             'dateOfBirth' => $validated['dateOfBirth'] ?: null,
             'street' => trim($validated['street']) ?: null,
-            'zip' => $validated['zip'] ?: null,
-            'city' => trim($validated['city']) ?: null,
+            ...$this->postalAddressValues(),
             'email' => trim($validated['email']),
             'phone' => trim($validated['phone']) ?: null,
             'membership_kind' => $validated['membershipKind'] ?: null,

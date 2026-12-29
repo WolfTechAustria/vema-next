@@ -29,7 +29,7 @@ class TemplateRendererService
         MembershipFeeEntry $entry
     ): string {
         $entry->loadMissing([
-            'member.city',
+            'member',
             'year',
         ]);
 
@@ -63,7 +63,7 @@ class TemplateRendererService
 
             '{{street}}' => $member->street ?? '',
             '{{zip}}' => $member->zip ?? '',
-            '{{city}}' => $member->city?->city ?? '',
+            '{{city}}' => $member->city ?? '',
 
             '{{year}}' => (string) $year->year,
             '{{payment_reference}}' => app(MembershipFeePaymentReference::class)->for($entry),
@@ -125,7 +125,7 @@ class TemplateRendererService
 
             '{{street}}' => $member->street ?? '',
             '{{zip}}' => $member->zip ?? '',
-            '{{city}}' => $member->city?->city ?? '',
+            '{{city}}' => $member->city ?? '',
 
             '{{year}}' => (string) $year->year,
             '{{payment_reference}}' => app(MembershipFeePaymentReference::class)->for($entry),
@@ -161,8 +161,6 @@ class TemplateRendererService
     ): string {
         if ($recipient instanceof Member) {
 
-            $recipient->loadMissing('city');
-
             $salutation = match (strtolower((string) $recipient->gender)) {
                 'm', 'male', 'mann', 'männlich' => 'Lieber',
                 default => 'Liebe',
@@ -174,7 +172,7 @@ class TemplateRendererService
                 '{{full_name}}' => $recipient->full_name ?? '',
                 '{{street}}' => $recipient->street ?? '',
                 '{{zip}}' => $recipient->zip ?? '',
-                '{{city}}' => $recipient->city?->city ?? '',
+                '{{city}}' => $recipient->city ?? '',
                 '{{salutation}}' => $salutation,
 
                 ...app(MemberFields::class)->placeholders($recipient),
@@ -240,7 +238,6 @@ class TemplateRendererService
         );
 
         $firstMember = $recipients->first(fn ($recipient) => $recipient instanceof Member);
-        $firstMember?->loadMissing('city');
 
         // Eigene Mitgliederfelder: Werte des ersten Mitglieds.
         $customPlaceholders = app(MemberFields::class)->placeholders($firstMember);
@@ -254,7 +251,7 @@ class TemplateRendererService
                 $this->naturalList($recipients->map(fn ($recipient) => $recipient->full_name)->filter()->all()),
                 $firstMember?->street ?? '',
                 $firstMember?->zip ?? '',
-                $firstMember?->city?->city ?? '',
+                $firstMember?->city ?? '',
                 $this->circularSalutation($recipients->first()),
             ],
             $bodyHtml

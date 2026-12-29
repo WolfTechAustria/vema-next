@@ -73,7 +73,6 @@ class Show extends Component
     public function mount(Member $member): void
     {
         $this->member = $member->load([
-            'city',
             'emails',
             'phones',
             'dutyAssignments.event',   // NEU

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MemberApplicationStatus;
 use App\Enums\MembershipKind;
+use App\Services\PostcodeDirectory;
 use Carbon\CarbonInterface;
 use Database\Factories\MemberApplicationFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,7 @@ class MemberApplication extends Model
         'street' => 'Straße',
         'zip' => 'PLZ',
         'city' => 'Ort',
+        'country' => 'Land',
         'email' => 'E-Mail',
         'phone' => 'Telefon',
         'membership_kind' => 'Mitgliedsart',
@@ -67,6 +69,22 @@ class MemberApplication extends Model
     public function getFullNameAttribute(): string
     {
         return trim($this->name.' '.$this->surname);
+    }
+
+    /**
+     * Land für die Anschrift — nur bei Adressen außerhalb Österreichs.
+     */
+    public function foreignCountry(): ?string
+    {
+        return $this->country === PostcodeDirectory::AUSTRIA ? null : ($this->country ?: null);
+    }
+
+    /**
+     * Anschrift in einer Zeile.
+     */
+    public function addressLine(): ?string
+    {
+        return implode(', ', array_filter([$this->street, trim($this->zip.' '.$this->city), $this->foreignCountry()])) ?: null;
     }
 
     public function isOpen(): bool
@@ -130,6 +148,7 @@ class MemberApplication extends Model
             'street' => $this->street,
             'zip' => $this->zip,
             'city' => $this->city,
+            'country' => $this->foreignCountry(),
             'email' => $this->email,
             'phone' => $this->phone,
             'membership_kind' => $this->membership_kind?->label(),

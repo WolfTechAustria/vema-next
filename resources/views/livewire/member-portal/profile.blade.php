@@ -105,45 +105,7 @@
             </div>
 
 
-            <div class="grid gap-5 md:grid-cols-2">
-
-                <div>
-
-                    <label class="mb-1 block text-sm font-medium text-slate-700">
-                        PLZ
-                    </label>
-
-                    <input
-                        type="text"
-                        wire:model="zip"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2"
-                    >
-
-                    @error('zip')
-                    <p class="mt-1 text-xs text-red-600">
-                        {{ $message }}
-                    </p>
-                    @enderror
-
-                </div>
-
-
-                <div>
-
-                    <label class="mb-1 block text-sm font-medium text-slate-700">
-                        Ort
-                    </label>
-
-                    <input
-                        type="text"
-                        value="{{ $member->city?->city }}"
-                        disabled
-                        class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-500"
-                    >
-
-                </div>
-
-            </div>
+            @include('partials.address-fields')
 
 
             <div class="border-t border-slate-200 pt-5">

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\MemberPortal;
 
+use App\Livewire\Concerns\EditsPostalAddress;
 use App\Models\Member;
 use App\Models\MemberPhone;
 use App\Services\ActivityLogger;
@@ -11,13 +12,13 @@ use Livewire\Component;
 
 class Profile extends Component
 {
+    use EditsPostalAddress;
+
     public string $name = '';
 
     public string $surname = '';
 
     public string $street = '';
-
-    public string $zip = '';
 
     public array $phones = [];
 
@@ -33,7 +34,7 @@ class Profile extends Component
         $this->name = $member->name ?? '';
         $this->surname = $member->surname ?? '';
         $this->street = $member->street ?? '';
-        $this->zip = $member->zip ?? '';
+        $this->fillPostalAddress($member->zip, $member->city, $member->country);
 
         $this->customFields = app(MemberFields::class)->formValues($member, app(MemberFields::class)->portalFields(editableOnly: true));
 
@@ -99,11 +100,7 @@ class Profile extends Component
                 'max:255',
             ],
 
-            'zip' => [
-                'required',
-                'string',
-                'max:20',
-            ],
+            ...$this->postalAddressRules(required: true),
 
             'phones' => [
                 'array',
@@ -127,7 +124,7 @@ class Profile extends Component
             ],
 
             ...app(MemberFields::class)->rules(fields: app(MemberFields::class)->portalFields(editableOnly: true)),
-        ], [], app(MemberFields::class)->attributes());
+        ], $this->postalAddressMessages(), app(MemberFields::class)->attributes());
 
         $member = $this->activeMember();
 
@@ -140,7 +137,7 @@ class Profile extends Component
             'name' => $validated['name'],
             'surname' => $validated['surname'],
             'street' => $validated['street'],
-            'zip' => $validated['zip'],
+            ...$this->postalAddressValues(),
         ]);
 
         /*
@@ -257,7 +254,6 @@ class Profile extends Component
 
         $member = $this->activeMember()
             ->load([
-                'city',
                 'emails',
                 'phones',
             ]);

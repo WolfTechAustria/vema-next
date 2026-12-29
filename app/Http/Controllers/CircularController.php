@@ -65,7 +65,7 @@ class CircularController extends Controller
         PdfLetterheadService $letterheadService
     ) {
         $circular->load([
-            'recipients.member.city',
+            'recipients.member',
         ]);
 
         $postRecipients = $circular->recipients
@@ -453,7 +453,7 @@ class CircularController extends Controller
         );
 
         $recipient->loadMissing([
-            'member.city',
+            'member',
             'externalContact',
         ]);
 

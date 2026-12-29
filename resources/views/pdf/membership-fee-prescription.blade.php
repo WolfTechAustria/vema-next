@@ -134,7 +134,12 @@
         {{ $member->street }}<br>
 
         {{ $member->zip }}
-        {{ $member->city?->city }}
+        {{ $member->city }}
+
+        @if($member->foreignCountry())
+            <br>
+            {{ $member->foreignCountry() }}
+        @endif
 
         @if($email)
             <br>

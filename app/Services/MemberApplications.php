@@ -145,6 +145,8 @@ class MemberApplications
                 'dateOfJoin' => $application->applied_on->toDateString(),
                 'street' => $application->street ?: null,
                 'zip' => $application->zip ?: null,
+                'city' => $application->city ?: null,
+                'country' => $application->country ?: PostcodeDirectory::AUSTRIA,
                 ...($application->membership_kind ?? MembershipKind::None)->memberFlags(),
             ]);
 

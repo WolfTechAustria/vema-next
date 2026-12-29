@@ -40,7 +40,7 @@ class MembershipFeePrescriptionController extends Controller
         );
 
         $entry->load([
-            'member.city',
+            'member',
             'member.emails',
             'year',
         ]);
@@ -108,7 +108,7 @@ class MembershipFeePrescriptionController extends Controller
 
         $entry = MembershipFeeEntry::query()
             ->with([
-                'member.city',
+                'member',
                 'member.emails',
                 'year',
             ])
@@ -198,7 +198,7 @@ class MembershipFeePrescriptionController extends Controller
     ) {
         $entries = MembershipFeeEntry::query()
             ->with([
-                'member.city',
+                'member',
                 'member.emails',
                 'year',
             ])
@@ -315,7 +315,7 @@ class MembershipFeePrescriptionController extends Controller
 
         $entries = MembershipFeeEntry::query()
             ->with([
-                'member.city',
+                'member',
                 'member.emails',
                 'year',
             ])
@@ -467,7 +467,7 @@ class MembershipFeePrescriptionController extends Controller
 
         $entries = MembershipFeeEntry::query()
             ->with([
-                'member.city',
+                'member',
                 'member.emails',
                 'year',
                 'prescriptions',
@@ -574,7 +574,7 @@ class MembershipFeePrescriptionController extends Controller
     ) {
         $entries = MembershipFeeEntry::query()
             ->with([
-                'member.city',
+                'member',
                 'member.emails',
                 'prescriptions',
                 'year',

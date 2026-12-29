@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\MemberFields;
+use App\Services\PostcodeDirectory;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -71,13 +72,12 @@ class Member extends Model
         );
     }
 
-    public function city()
+    /**
+     * Land für die Anschrift — nur bei Adressen außerhalb Österreichs.
+     */
+    public function foreignCountry(): ?string
     {
-        return $this->belongsTo(
-            City::class,
-            'zip',
-            'zip'
-        );
+        return $this->country === PostcodeDirectory::AUSTRIA ? null : ($this->country ?: null);
     }
 
     /**
@@ -407,6 +407,8 @@ class Member extends Model
         'dateOfJoin' => 'Eintrittsdatum',
         'street' => 'Straße',
         'zip' => 'PLZ',
+        'city' => 'Ort',
+        'country' => 'Land',
         'competitionMember' => 'Ordentliches Mitglied',
         'supportingMember' => 'Unterstützendes Mitglied',
         'emails' => 'E-Mail-Adressen',
@@ -446,6 +448,8 @@ class Member extends Model
             'dateOfJoin' => $this->dateOfJoin,
             'street' => $this->street,
             'zip' => $this->zip,
+            'city' => $this->city,
+            'country' => $this->foreignCountry(),
             'competitionMember' => (bool) $this->competitionMember,
             'supportingMember' => (bool) $this->supportingMember,
             'emails' => $this->emails->pluck('email')->all(),

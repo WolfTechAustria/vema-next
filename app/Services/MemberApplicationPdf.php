@@ -55,7 +55,7 @@ class MemberApplicationPdf
             },
             'Name' => $application->full_name,
             'Geburtsdatum' => $application->dateOfBirth?->format('d.m.Y'),
-            'Adresse' => trim(($application->street ? $application->street.', ' : '').trim($application->zip.' '.$application->city), ', ') ?: null,
+            'Adresse' => $application->addressLine(),
             'E-Mail' => $application->email,
             'Telefon' => $application->phone,
         ];

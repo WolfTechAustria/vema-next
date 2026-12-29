@@ -209,13 +209,17 @@ Das Formular ist in Abschnitte gegliedert:
 | Abschnitt | Felder |
 |---|---|
 | **Stammdaten** | Anrede (Herr/Frau), Vorname, Nachname, Geburtsdatum, Eintrittsdatum |
-| **Adresse** | Straße, PLZ – der **Ort wird automatisch** aus der Postleitzahl ermittelt |
+| **Adresse** | Straße, PLZ, Ort und Land – den **Ort schlägt VEMA vor**, sobald die Postleitzahl eingetragen ist |
 | **Vereinsdaten** | Wettkampfmitglied, Unterstützendes Mitglied |
 | **Fähigkeiten** | z. B. Standaufsicht, Erste Hilfe – wichtig für den Dienstplan |
 | **E-Mail-Adressen** | beliebig viele über **+ E-Mail** |
 | **Telefonnummern** | beliebig viele über **+ Telefonnummer**, mit Kategorie (Privat, Geschäftlich, Mutter, Vater, Oma, Opa, Sonstige) |
 
-Pflichtfelder sind **Anrede, Vorname und Nachname**. Die **Adresse ist freiwillig** – Mitglieder ohne Adresse können ganz normal angelegt werden und erhalten Vorschreibungen und Erinnerungen trotzdem. Wird eine PLZ eingetragen, muss sie vierstellig sein (Eingaben wie „6300 Wörgl“ werden automatisch auf „6300“ gekürzt).
+Pflichtfelder sind **Anrede, Vorname und Nachname**. Die **Adresse ist freiwillig** – Mitglieder ohne Adresse können ganz normal angelegt werden und erhalten Vorschreibungen und Erinnerungen trotzdem.
+
+**Ort und Land:** Für Österreich und Deutschland kennt VEMA alle Postleitzahlen. Gehört eine Postleitzahl zu mehreren Orten (in Deutschland häufig), klicken Sie den richtigen an. Den Ort können Sie jederzeit selbst eintippen; einen selbst eingetippten Ort überschreibt VEMA nicht. Bei Adressen in Deutschland wählen Sie zuerst das **Land**, dann ist die Postleitzahl fünfstellig. Mit **Anderes Land …** tragen Sie jedes weitere Land selbst ein. Bei Adressen außerhalb Österreichs steht das Land auch auf Briefen.
+
+> Quellen des Postleitzahlen-Verzeichnisses: Österreich: RTR-GmbH – data.rtr.at. Deutschland: [GeoNames](https://www.geonames.org), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Stadtteile zusammengefasst. Das Verzeichnis ist in VEMA enthalten, es werden keine Adressen an andere Dienste gesendet.
 
 Mit **Mitglied anlegen** speichern.
 
@@ -376,7 +380,7 @@ Ist die Online-Anmeldung eingerichtet (Kapitel 12.8), können sich neue Mitglied
 
 **Freigeben:** **Als Mitglied aufnehmen** legt das Mitglied an:
 - Beitrittsdatum ist der Tag der Anmeldung.
-- E-Mail-Adresse, Telefonnummer und eigene Mitgliederfelder werden übernommen.
+- Adresse, E-Mail-Adresse, Telefonnummer und eigene Mitgliederfelder werden übernommen.
 - Die Mitgliedsart setzt die Kennzeichnung *Ordentliches* bzw. *Unterstützendes Mitglied*.
 - Die Beitrittserklärung wird als PDF unter **Dateien** beim Mitglied abgelegt (Kategorie „Beitrittserklärung“, nicht im Mitgliederbereich sichtbar).
 - Auf Wunsch geht die Willkommens-E-Mail hinaus.

@@ -101,9 +101,9 @@
                 </h3>
             </div>
 
-            <div class="grid gap-6 p-4 sm:p-6 sm:grid-cols-3">
+            <div class="space-y-4 p-4 sm:p-6">
 
-                <div class="sm:col-span-2">
+                <div>
                     <label class="mb-1 block text-sm font-medium text-slate-700">
                         Straße
                     </label>
@@ -115,23 +115,7 @@
                     >
                 </div>
 
-                <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">
-                        PLZ
-                    </label>
-
-                    <input
-                        type="text"
-                        inputmode="numeric"
-                        maxlength="4"
-                        wire:model="zip"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2"
-                    >
-
-                    @error('zip')
-                    <div class="mt-1 text-sm text-red-600">{{ $message }}</div>
-                    @enderror
-                </div>
+                @include('partials.address-fields')
 
             </div>
 
