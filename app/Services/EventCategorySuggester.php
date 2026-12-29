@@ -26,6 +26,11 @@ class EventCategorySuggester
     private const MAX_PHRASE_WORDS = 4;
 
     /**
+     * @var list<string>
+     */
+    private const MEETINGS = ['*sitzung', '*versammlung', '*besprechung', '*konferenz'];
+
+    /**
      * Wörter, die nur die laufende Nummer eines Termins beschreiben.
      */
     private const COUNTERS = 'runde|rd|spieltag|durchgang|termin|teil|woche|kw|einheit|tag';
@@ -39,26 +44,27 @@ class EventCategorySuggester
 
     /**
      * @param  Collection<int, ClubEvent>  $events
-     * @param  list<list<string>>  $existingKeywords  Suchbegriffe bestehender Kategorien
-     * @return list<array{name: string, keywords: list<string>, count: int, examples: list<string>}>
+     * @param  array<int, array{keywords: list<string>, exceptions: list<string>}>  $existingRules  Regeln bestehender Kategorien
+     * @return list<array{name: string, keywords: list<string>, exceptions: list<string>, count: int, titles: list<string>}>
      */
-    public function suggest(Collection $events, array $existingKeywords = []): array
+    public function suggest(Collection $events, array $existingRules = []): array
     {
-        $open = $events->filter(fn (ClubEvent $event) => $this->categorizer->categoriesFor($event, $existingKeywords) === []);
-        $keywords = [];
+        $open = $events->filter(fn (ClubEvent $event) => $this->categorizer->categoriesFor($event, $existingRules) === []);
+        $rules = [];
 
         foreach ([$this->suppliedCategories(...), $this->equalTitles(...), $this->commonPhrases(...)] as $find) {
             foreach ($find($open) as $keyword) {
-                $remaining = $open->filter(fn (ClubEvent $event) => $this->categorizer->categoriesFor($event, [[$keyword]]) === []);
+                $rule = ['keywords' => [$keyword], 'exceptions' => $this->meetingExceptions($events, $keyword)];
+                $remaining = $open->filter(fn (ClubEvent $event) => $this->categorizer->categoriesFor($event, [$rule]) === []);
 
                 if ($remaining->count() < $open->count()) {
-                    $keywords[] = [$keyword];
+                    $rules[] = $rule;
                     $open = $remaining;
                 }
             }
         }
 
-        $suggestions = $this->describe($events, $keywords, $existingKeywords);
+        $suggestions = $this->describe($events, $rules, $existingRules);
 
         usort($suggestions, fn (array $a, array $b) => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
 
@@ -66,32 +72,62 @@ class EventCategorySuggester
     }
 
     /**
-     * Anzahl und Beispiele so, wie die Termine nach dem Übernehmen zugeordnet wären.
+     * Sitzungen betreffen meist nur Funktionäre: „Jugendsportleitersitzung“
+     * soll nicht bei „Jugend“ landen.
      *
      * @param  Collection<int, ClubEvent>  $events
-     * @param  list<list<string>>  $keywords
-     * @param  list<list<string>>  $existingKeywords
-     * @return list<array{name: string, keywords: list<string>, count: int, examples: list<string>}>
+     * @return list<string>
      */
-    private function describe(Collection $events, array $keywords, array $existingKeywords): array
+    private function meetingExceptions(Collection $events, string $keyword): array
+    {
+        if ($this->categorizer->matches($keyword, self::MEETINGS)) {
+            return [];
+        }
+
+        $titles = $events->pluck('title')->filter(fn (string $title) => $this->categorizer->matches($title, [$keyword]));
+        $exceptions = array_values(array_filter(
+            self::MEETINGS,
+            fn (string $meeting) => $titles->contains(fn (string $title) => $this->categorizer->matches($title, [$meeting]))
+        ));
+
+        $others = $titles->reject(fn (string $title) => $this->categorizer->matches($title, $exceptions));
+
+        return $others->count() >= self::MIN_COMMON_WORDS ? $exceptions : [];
+    }
+
+    /**
+     * Anzahl und Titel so, wie die Termine nach dem Übernehmen zugeordnet
+     * wären. Gehört ein Termin auch zu anderen Kategorien, stehen sie dabei.
+     *
+     * @param  Collection<int, ClubEvent>  $events
+     * @param  list<array{keywords: list<string>, exceptions: list<string>}>  $rules
+     * @param  array<int, array{keywords: list<string>, exceptions: list<string>}>  $existingRules
+     * @return list<array{name: string, keywords: list<string>, exceptions: list<string>, count: int, titles: list<string>}>
+     */
+    private function describe(Collection $events, array $rules, array $existingRules): array
     {
         $titles = [];
 
         foreach ($events as $event) {
-            foreach ($this->categorizer->categoriesFor($event, [...$keywords, ...$existingKeywords]) as $index) {
-                $titles[$index][] = $event->title;
+            $indexes = $this->categorizer->categoriesFor($event, [...$rules, ...array_values($existingRules)]);
+
+            foreach ($indexes as $index) {
+                $others = array_filter($indexes, fn (int $other) => $other !== $index && isset($rules[$other]));
+                $names = array_map(fn (int $other) => $rules[$other]['keywords'][0], $others);
+
+                $titles[$index][] = $event->title.($names === [] ? '' : ' (auch in '.implode(', ', $names).')');
             }
         }
 
         $suggestions = [];
 
-        foreach ($keywords as $index => $categoryKeywords) {
+        foreach ($rules as $index => $rule) {
             if (count($titles[$index] ?? []) >= self::MIN_COMMON_WORDS) {
                 $suggestions[] = [
-                    'name' => $categoryKeywords[0],
-                    'keywords' => $categoryKeywords,
+                    'name' => $rule['keywords'][0],
+                    ...$rule,
                     'count' => count($titles[$index]),
-                    'examples' => array_slice(array_values(array_unique($titles[$index])), 0, 3),
+                    'titles' => array_values(array_unique($titles[$index])),
                 ];
             }
         }

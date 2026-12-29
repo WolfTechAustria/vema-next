@@ -31,17 +31,15 @@ class EventCategorizer
      */
     public function assign(?callable $constrain = null): void
     {
-        $keywords = ClubEventCategory::query()->orderBy('categoryID')->get()
-            ->mapWithKeys(fn (ClubEventCategory $category) => [$category->categoryID => $category->keywords])
-            ->all();
+        $rules = ClubEventCategory::rules();
 
         ClubEvent::query()
             ->where('category_mode', ClubEvent::CATEGORY_AUTO)
             ->when($constrain !== null, $constrain)
             ->with('categories')
-            ->chunkById(200, function (Collection $events) use ($keywords) {
+            ->chunkById(200, function (Collection $events) use ($rules) {
                 foreach ($events as $event) {
-                    $categoryIDs = $this->categoriesFor($event, $keywords);
+                    $categoryIDs = $this->categoriesFor($event, $rules);
 
                     if ($event->categories->pluck('categoryID')->sort()->values()->all() !== $categoryIDs) {
                         $event->categories()->sync($categoryIDs);
@@ -74,19 +72,19 @@ class EventCategorizer
      * Meisterschaft“ verdrängt „Meisterschaft“, sonst bliebe ein Termin trotz
      * Abwahl der einen über die andere Kategorie sichtbar.
      *
-     * @param  array<int, list<string>>  $categories  Suchbegriffe je Kategorie
+     * @param  array<int, array{keywords: list<string>, exceptions: list<string>}>  $rules  je Kategorie
      * @return list<int> Schlüssel der Kategorien
      */
-    public function categoriesFor(ClubEvent $event, array $categories): array
+    public function categoriesFor(ClubEvent $event, array $rules): array
     {
         $texts = [$event->title, ...($event->external_categories ?? [])];
 
         $matched = array_filter(array_map(
-            fn (array $keywords) => array_filter(
-                $keywords,
+            fn (array $rule) => array_any($texts, fn (string $text) => $this->matches($text, $rule['exceptions'])) ? [] : array_filter(
+                $rule['keywords'],
                 fn (string $keyword) => array_any($texts, fn (string $text) => $this->matches($text, [$keyword]))
             ),
-            $categories
+            $rules
         ));
 
         $isMorePrecise = fn (string $precise, string $general) => $this->matches($precise, [$general]) && ! $this->matches($general, [$precise]);
@@ -103,6 +101,7 @@ class EventCategorizer
     /**
      * Trifft, wenn alle Wörter mindestens eines Suchbegriffs vorkommen –
      * jeweils am Wortanfang, „Bundesliga“ also nicht in „Jugendbundesliga“.
+     * Mit Stern gilt ein Wort überall: „*sitzung“ trifft „Vorstandssitzung“.
      *
      * @param  list<string>  $keywords
      */
@@ -111,7 +110,7 @@ class EventCategorizer
         $words = self::words($text);
 
         foreach ($keywords as $keyword) {
-            $wanted = self::words($keyword);
+            $wanted = self::words($keyword, keepAsterisk: true);
 
             if ($wanted !== [] && array_all($wanted, fn (string $word) => $this->contains($words, $word))) {
                 return true;
@@ -126,8 +125,14 @@ class EventCategorizer
      *
      * @return list<string>
      */
-    public static function words(string $text): array
+    public static function words(string $text, bool $keepAsterisk = false): array
     {
+        if ($keepAsterisk && str_contains($text, '*')) {
+            preg_match_all('/\*?[\pL\pN]+/u', Str::lower(Str::transliterate($text)), $words);
+
+            return $words[0];
+        }
+
         if (count(self::$words) > 20000) {
             self::$words = [];
         }
@@ -140,6 +145,10 @@ class EventCategorizer
      */
     private function contains(array $words, string $wanted): bool
     {
+        if (str_starts_with($wanted, '*')) {
+            return array_any($words, fn (string $word) => str_contains($word, substr($wanted, 1)));
+        }
+
         return strlen($wanted) <= self::WHOLE_WORD_LENGTH
             ? in_array($wanted, $words, true)
             : array_any($words, fn (string $word) => str_starts_with($word, $wanted));

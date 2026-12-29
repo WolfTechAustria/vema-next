@@ -23,7 +23,7 @@ class Categories extends Component
     private const MAX_KEYWORDS = 20;
 
     /**
-     * @var list<array{name: string, keywords: list<string>, count: int, examples: list<string>}>
+     * @var list<array{name: string, keywords: list<string>, exceptions: list<string>, count: int, titles: list<string>}>
      */
     public array $suggestions = [];
 
@@ -51,6 +51,16 @@ class Categories extends Component
     public string $keywords = '';
 
     /**
+     * Eine Ausnahme je Zeile.
+     */
+    public string $exceptions = '';
+
+    /**
+     * Kategorie, deren Termine aufgeklappt sind.
+     */
+    public ?int $openCategoryID = null;
+
+    /**
      * Nach dem Speichern eines Termins oder Abgleichen eines Kalenders neu zählen.
      */
     #[On('events-changed')]
@@ -62,7 +72,7 @@ class Categories extends Component
         $this->resetValidation();
         $this->suggestions = $suggester->suggest(
             $this->recentEvents(),
-            ClubEventCategory::allKeywords()
+            ClubEventCategory::rules()
         );
         $this->selected = array_map(strval(...), array_keys($this->suggestions));
         $this->nothingFound = $this->suggestions === [];
@@ -87,16 +97,19 @@ class Categories extends Component
             return;
         }
 
-        $keywords = array_values(array_unique(array_merge(...array_column($chosen, 'keywords'))));
+        $rule = [
+            'keywords' => array_values(array_unique(array_merge(...array_column($chosen, 'keywords')))),
+            'exceptions' => array_values(array_unique(array_merge(...array_column($chosen, 'exceptions')))),
+        ];
         $titles = $this->recentEvents()
-            ->filter(fn (ClubEvent $event) => $categorizer->categoriesFor($event, [$keywords]) !== [])
+            ->filter(fn (ClubEvent $event) => $categorizer->categoriesFor($event, [$rule]) !== [])
             ->pluck('title');
 
         $merged = [
             'name' => reset($chosen)['name'],
-            'keywords' => $keywords,
+            ...$rule,
             'count' => $titles->count(),
-            'examples' => array_values($titles->unique()->take(3)->all()),
+            'titles' => array_values($titles->unique()->all()),
         ];
 
         $this->suggestions = [$merged, ...array_values(array_diff_key($this->suggestions, $chosen))];
@@ -121,12 +134,15 @@ class Categories extends Component
             'suggestions.*.name' => ['required', 'string', 'max:100', 'distinct:ignore_case', Rule::unique('tb_event_categories', 'name')],
             'suggestions.*.keywords' => ['required', 'array', 'max:'.self::MAX_KEYWORDS],
             'suggestions.*.keywords.*' => ['required', 'string', 'max:150'],
+            'suggestions.*.exceptions' => ['array', 'max:'.self::MAX_KEYWORDS],
+            'suggestions.*.exceptions.*' => ['string', 'max:150'],
         ], [
             'suggestions.*.name.distinct' => 'Dieser Name kommt doppelt vor.',
             'suggestions.*.name.unique' => 'Diese Kategorie gibt es schon.',
         ], [
             'suggestions.*.name' => 'Name',
             'suggestions.*.keywords' => 'Suchbegriffe',
+            'suggestions.*.exceptions' => 'Ausnahmen',
         ]);
 
         DB::transaction(function () use ($validated, $categorizer) {
@@ -134,6 +150,7 @@ class Categories extends Component
                 $this->logCreated(ClubEventCategory::create([
                     'name' => trim($suggestion['name']),
                     'keywords' => array_values($suggestion['keywords']),
+                    'exceptions' => array_values($suggestion['exceptions'] ?? []),
                 ]));
             }
 
@@ -162,6 +179,27 @@ class Categories extends Component
         $this->editingCategoryID = $category->categoryID;
         $this->name = $category->name;
         $this->keywords = implode("\n", $category->keywords);
+        $this->exceptions = implode("\n", $category->exceptions ?? []);
+    }
+
+    /**
+     * Termine einer Kategorie auf- oder zuklappen.
+     */
+    public function toggleEvents(int $categoryID): void
+    {
+        $this->openCategoryID = $this->openCategoryID === $categoryID ? null : $categoryID;
+    }
+
+    /**
+     * Titel als Ausnahme ins Formular übernehmen; dort zeigt die Vorschau vor
+     * dem Speichern, welche Termine noch dazugehören.
+     */
+    public function addException(int $categoryID, int $eventID): void
+    {
+        $title = ClubEvent::query()->findOrFail($eventID)->title;
+
+        $this->edit($categoryID);
+        $this->exceptions = trim($this->exceptions."\n".$title);
     }
 
     public function cancel(): void
@@ -176,23 +214,27 @@ class Categories extends Component
         $this->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('tb_event_categories', 'name')->ignore($this->editingCategoryID, 'categoryID')],
             'keywords' => ['nullable', 'string', 'max:3000'],
+            'exceptions' => ['nullable', 'string', 'max:3000'],
         ], [
             'name.unique' => 'Diese Kategorie gibt es schon.',
         ], [
             'name' => 'Name',
             'keywords' => 'Suchbegriffe',
+            'exceptions' => 'Ausnahmen',
         ]);
 
-        $keywords = $this->enteredKeywords();
+        $rule = $this->enteredRule();
 
-        if (count($keywords) > self::MAX_KEYWORDS) {
-            $this->addError('keywords', 'Höchstens '.self::MAX_KEYWORDS.' Suchbegriffe je Kategorie.');
+        foreach ($rule as $field => $lines) {
+            if (count($lines) > self::MAX_KEYWORDS) {
+                $this->addError($field, 'Höchstens '.self::MAX_KEYWORDS.' Zeilen je Kategorie.');
 
-            return;
+                return;
+            }
         }
 
-        DB::transaction(function () use ($keywords, $categorizer) {
-            $attributes = ['name' => $this->name, 'keywords' => $keywords];
+        DB::transaction(function () use ($rule, $categorizer) {
+            $attributes = ['name' => $this->name, ...$rule];
 
             if ($this->editingCategoryID) {
                 $category = ClubEventCategory::query()->findOrFail($this->editingCategoryID);
@@ -240,7 +282,15 @@ class Categories extends Component
 
     public function render(EventCategorizer $categorizer): View
     {
-        $previewKeywords = $this->showForm ? $this->enteredKeywords() : [];
+        $rule = $this->enteredRule();
+        $previewTitles = null;
+        $exceptedTitles = collect();
+
+        if ($this->showForm && $rule['keywords'] !== []) {
+            $upcoming = ClubEvent::query()->upcoming()->orderBy('starts_at')->get();
+            $previewTitles = $this->matchingTitles($upcoming, $rule);
+            $exceptedTitles = $this->matchingTitles($upcoming, ['keywords' => $rule['keywords'], 'exceptions' => []])->diffKeys($previewTitles);
+        }
 
         return view('livewire.events.categories', [
             'categories' => ClubEventCategory::query()
@@ -248,12 +298,14 @@ class Categories extends Component
                 ->orderBy('name')
                 ->get(),
             'uncategorizedCount' => ClubEvent::query()->upcoming()->whereDoesntHave('categories')->count(),
-            'previewTitles' => $previewKeywords === [] ? null : ClubEvent::query()
+            'openEvents' => $this->openCategoryID === null ? collect() : ClubEvent::query()
                 ->upcoming()
+                ->whereHas('categories', fn ($query) => $query->where('tb_event_categories.categoryID', $this->openCategoryID))
+                ->with('categories')
                 ->orderBy('starts_at')
-                ->get()
-                ->filter(fn (ClubEvent $event) => $categorizer->categoriesFor($event, [$previewKeywords]) !== [])
-                ->pluck('title'),
+                ->get(),
+            'previewTitles' => $previewTitles,
+            'exceptedTitles' => $exceptedTitles,
         ]);
     }
 
@@ -272,7 +324,7 @@ class Categories extends Component
     }
 
     /**
-     * @return array<int, array{name: string, keywords: list<string>, count: int, examples: list<string>}>
+     * @return array<int, array{name: string, keywords: list<string>, exceptions: list<string>, count: int, titles: list<string>}>
      */
     private function chosenSuggestions(): array
     {
@@ -280,11 +332,34 @@ class Categories extends Component
     }
 
     /**
+     * @param  Collection<int, ClubEvent>  $events
+     * @param  array{keywords: list<string>, exceptions: list<string>}  $rule
+     * @return Collection<int, string> eventID => Titel
+     */
+    private function matchingTitles(Collection $events, array $rule): Collection
+    {
+        return $events
+            ->filter(fn (ClubEvent $event) => app(EventCategorizer::class)->categoriesFor($event, [$rule]) !== [])
+            ->pluck('title', 'eventID');
+    }
+
+    /**
+     * @return array{keywords: list<string>, exceptions: list<string>}
+     */
+    private function enteredRule(): array
+    {
+        return [
+            'keywords' => $this->lines($this->keywords),
+            'exceptions' => $this->lines($this->exceptions),
+        ];
+    }
+
+    /**
      * @return list<string>
      */
-    private function enteredKeywords(): array
+    private function lines(string $text): array
     {
-        $lines = array_map(trim(...), preg_split('/\R/u', $this->keywords) ?: []);
+        $lines = array_map(trim(...), preg_split('/\R/u', $text) ?: []);
 
         return array_values(array_unique(array_filter($lines, fn (string $line) => EventCategorizer::words($line) !== [])));
     }
@@ -302,7 +377,7 @@ class Categories extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['showForm', 'editingCategoryID', 'name', 'keywords']);
+        $this->reset(['showForm', 'editingCategoryID', 'name', 'keywords', 'exceptions']);
         $this->resetValidation();
     }
 }

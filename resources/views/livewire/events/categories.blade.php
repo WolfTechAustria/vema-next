@@ -1,4 +1,4 @@
-<section class="rounded-xl border border-slate-200 bg-white shadow-sm">
+<section x-data class="scroll-mt-20 rounded-xl border border-slate-200 bg-white shadow-sm">
 
     <div class="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -85,9 +85,29 @@
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                                 @enderror
 
-                                <p class="mt-1 text-xs text-slate-500">
-                                    z. B. {{ implode(' · ', $suggestion['examples']) }}
-                                </p>
+                                @if(count($suggestion['titles']) > 3)
+                                    <details class="mt-1 text-xs text-slate-500">
+                                        <summary class="cursor-pointer hover:text-slate-800">
+                                            z. B. {{ implode(' · ', array_slice($suggestion['titles'], 0, 3)) }} … alle zeigen
+                                        </summary>
+
+                                        <ul class="mt-1 list-disc space-y-0.5 pl-5">
+                                            @foreach($suggestion['titles'] as $title)
+                                                <li>{{ $title }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </details>
+                                @else
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        {{ implode(' · ', $suggestion['titles']) }}
+                                    </p>
+                                @endif
+
+                                @if($suggestion['exceptions'] !== [])
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Ausgenommen: {{ implode(', ', $suggestion['exceptions']) }}
+                                    </p>
+                                @endif
                             </div>
                         </div>
                     @endforeach
@@ -130,7 +150,7 @@
                 </h4>
 
                 <div class="grid gap-4 md:grid-cols-2">
-                    <div>
+                    <div class="md:col-span-2">
                         <label for="category-name" class="mb-1 block text-sm font-medium">Name</label>
                         <input id="category-name" type="text" wire:model="name" maxlength="100" placeholder="z. B. Tiroler Meisterschaft" class="w-full rounded-lg border border-slate-300 px-3 py-2">
                         @error('name') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -146,11 +166,28 @@
                             Ein Termin passt, wenn alle Wörter einer Zeile im Titel vorkommen. Ohne Suchbegriffe wählst du die Kategorie nur bei eigenen Terminen aus.
                         </p>
                     </div>
+
+                    <div>
+                        <label for="category-exceptions" class="mb-1 block text-sm font-medium">
+                            Ausnahmen <span class="font-normal text-slate-400">(eine je Zeile, optional)</span>
+                        </label>
+                        <textarea id="category-exceptions" wire:model.live.debounce.400ms="exceptions" rows="3" placeholder="*sitzung" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+                        @error('exceptions') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        <p class="mt-1 text-xs text-slate-500">
+                            Diese Termine gehören nicht dazu. Ein Stern findet das Wort auch am Ende: „*sitzung“ trifft „Jugendsportleitersitzung“.
+                        </p>
+                    </div>
                 </div>
 
                 @if($previewTitles !== null)
                     <div class="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
                         <strong>{{ $previewTitles->count() }} {{ $previewTitles->count() === 1 ? 'anstehender Termin passt' : 'anstehende Termine passen' }}</strong>@if($previewTitles->isNotEmpty()): {{ $previewTitles->unique()->take(8)->implode(' · ') }}{{ $previewTitles->unique()->count() > 8 ? ' …' : '' }}@endif
+
+                        @if($exceptedTitles->isNotEmpty())
+                            <div class="mt-1">
+                                <strong>{{ $exceptedTitles->count() }} ausgenommen</strong>: {{ $exceptedTitles->unique()->take(8)->implode(' · ') }}{{ $exceptedTitles->unique()->count() > 8 ? ' …' : '' }}
+                            </div>
+                        @endif
                     </div>
                 @endif
 
@@ -163,7 +200,8 @@
 
         <div class="divide-y divide-slate-100 rounded-lg border border-slate-200">
             @forelse($categories as $category)
-                <div wire:key="category-{{ $category->categoryID }}" class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+                <div wire:key="category-{{ $category->categoryID }}" class="px-4 py-3">
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div class="min-w-0">
                         <div class="font-medium text-slate-900">{{ $category->name }}</div>
                         <div class="mt-1 text-xs text-slate-500">
@@ -171,10 +209,24 @@
                             @if($category->keywords !== [])
                                 · Suchbegriffe: {{ implode(', ', $category->keywords) }}
                             @endif
+                            @if($category->exceptions)
+                                · Ausnahmen: {{ implode(', ', $category->exceptions) }}
+                            @endif
                         </div>
                     </div>
 
                     <div class="flex shrink-0 items-center gap-3">
+                        @if($category->events_count > 0)
+                            <button
+                                type="button"
+                                wire:click="toggleEvents({{ $category->categoryID }})"
+                                aria-expanded="{{ $openCategoryID === $category->categoryID ? 'true' : 'false' }}"
+                                class="text-sm font-medium text-slate-600 hover:text-slate-900"
+                            >
+                                {{ $openCategoryID === $category->categoryID ? 'Zuklappen' : 'Termine zeigen' }}
+                            </button>
+                        @endif
+
                         <button type="button" wire:click="edit({{ $category->categoryID }})" class="text-sm font-medium text-slate-600 hover:text-slate-900">Bearbeiten</button>
                         <button
                             type="button"
@@ -185,6 +237,36 @@
                             Löschen
                         </button>
                     </div>
+                </div>
+
+                @if($openCategoryID === $category->categoryID)
+                    <ul class="mt-3 divide-y divide-slate-100 rounded-lg bg-slate-50 px-3 text-sm">
+                        @foreach($openEvents as $event)
+                            @php($otherCategories = $event->categories->where('categoryID', '!=', $category->categoryID)->pluck('name'))
+
+                            <li wire:key="category-event-{{ $category->categoryID }}-{{ $event->eventID }}" class="flex items-start justify-between gap-3 py-2">
+                                <div class="min-w-0">
+                                    <span class="text-slate-500">{{ $event->starts_at->format('d.m.Y') }}</span>
+                                    {{ $event->title }}
+                                    @if($otherCategories->isNotEmpty())
+                                        <span class="block text-xs text-slate-500">auch in {{ $otherCategories->implode(', ') }}</span>
+                                    @endif
+                                </div>
+
+                                @if($event->category_mode === \App\Models\ClubEvent::CATEGORY_AUTO)
+                                    <button
+                                        type="button"
+                                        wire:click="addException({{ $category->categoryID }}, {{ $event->eventID }})"
+                                        x-on:click="$nextTick(() => $root.scrollIntoView({ behavior: 'smooth' }))"
+                                        class="shrink-0 text-xs font-medium text-slate-500 hover:text-slate-900"
+                                    >
+                                        Gehört nicht dazu
+                                    </button>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
                 </div>
             @empty
                 <div class="px-4 py-8 text-center text-sm text-slate-500">
