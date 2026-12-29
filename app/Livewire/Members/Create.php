@@ -31,8 +31,6 @@ class Create extends Component
 
     public ?string $dateOfJoin = null;
 
-    public string $street = '';
-
     public bool $competitionMember = false;
 
     public bool $supportingMember = false;
@@ -171,7 +169,7 @@ class Create extends Component
                 'surname' => $validated['surname'],
                 'dateOfBirth' => $validated['dateOfBirth'] ?: null,
                 'dateOfJoin' => $validated['dateOfJoin'] ?: null,
-                'street' => $validated['street'] ?: null,
+                'street' => trim($validated['street']) ?: null,
                 ...$this->postalAddressValues(),
                 'competitionMember' => $validated['competitionMember'],
                 'supportingMember' => $validated['supportingMember'],

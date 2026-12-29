@@ -18,8 +18,6 @@ class Profile extends Component
 
     public string $surname = '';
 
-    public string $street = '';
-
     public array $phones = [];
 
     /** @var array<int, string|bool> Im Portal bearbeitbare eigene Felder: fieldID => Wert */
@@ -136,7 +134,7 @@ class Profile extends Component
         $member->update([
             'name' => $validated['name'],
             'surname' => $validated['surname'],
-            'street' => $validated['street'],
+            'street' => trim($validated['street']),
             ...$this->postalAddressValues(),
         ]);
 

@@ -82,14 +82,7 @@
                     @endif
 
                     @if($settings->shows('address'))
-                        @php $addressOptional = ! $settings->requires('address'); @endphp
-                        <div>
-                            <label for="app-street" class="mb-1.5 block text-sm font-medium text-slate-700">Straße und Hausnummer @if($addressOptional)<span class="font-normal text-slate-400">(optional)</span>@endif</label>
-                            <input id="app-street" type="text" wire:model="street" autocomplete="street-address" class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                            @error('street') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                        </div>
-
-                        @include('partials.address-fields')
+                        @include('partials.address-fields', ['ownAddress' => true, 'addressOptional' => ! $settings->requires('address')])
                     @endif
 
                     <div class="grid gap-4 sm:grid-cols-2">

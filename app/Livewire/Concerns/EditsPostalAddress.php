@@ -2,17 +2,21 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Models\Setting;
+use App\Services\AddressDirectory;
 use App\Services\PostcodeDirectory;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 
 /**
- * PLZ, Ort und Land in einem Formular (Felder: partials/address-fields).
- * Der Ort wird aus dem Postleitzahlen-Verzeichnis vorgeschlagen und bleibt
- * immer frei änderbar.
+ * Straße, PLZ, Ort und Land in einem Formular (Felder:
+ * partials/address-fields). Das Straßenfeld sucht ganze Adressen in den
+ * mitgelieferten Verzeichnissen; alle Felder bleiben frei änderbar.
  */
 trait EditsPostalAddress
 {
+    public string $street = '';
+
     public string $zip = '';
 
     public string $city = '';
@@ -72,6 +76,45 @@ trait EditsPostalAddress
             $this->suggestedCity = $place;
             $this->resetValidation('city');
         }
+    }
+
+    /**
+     * Ganze Adressen zur Eingabe im Straßenfeld (nur Österreich). Leer, sobald
+     * die Eingabe schon zur eingetragenen Postleitzahl passt.
+     *
+     * @return list<array{street: string, zip: string, city: string, detail: ?string}>
+     */
+    #[Computed]
+    public function addressChoices(): array
+    {
+        if ($this->country !== PostcodeDirectory::AUSTRIA) {
+            return [];
+        }
+
+        $nearZip = $this->zip !== '' ? $this->zip : (string) Setting::current()->zip;
+        $choices = app(AddressDirectory::class)->search($this->street, $nearZip);
+
+        foreach ($choices as $choice) {
+            if ($choice['street'] === trim($this->street) && $choice['zip'] === $this->zip) {
+                return [];
+            }
+        }
+
+        return $choices;
+    }
+
+    /**
+     * Ohne Hausnummer bleibt ein Leerzeichen stehen, damit sie gleich
+     * weitergetippt werden kann.
+     */
+    public function chooseAddress(string $street, string $zip, string $city): void
+    {
+        $this->street = preg_match('/\d/', $street) === 1 ? $street : $street.' ';
+        $this->country = PostcodeDirectory::AUSTRIA;
+        $this->zip = $this->normalizeZip($zip);
+        $this->city = $city;
+        $this->suggestedCity = $city;
+        $this->resetValidation(['street', 'zip', 'city', 'country']);
     }
 
     /**
