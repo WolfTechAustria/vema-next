@@ -209,7 +209,7 @@ Das Formular ist in Abschnitte gegliedert:
 | Abschnitt | Felder |
 |---|---|
 | **Stammdaten** | Anrede (Herr/Frau), Vorname, Nachname, Geburtsdatum, Eintrittsdatum |
-| **Adresse** | Straße, PLZ, Ort und Land – den **Ort schlägt VEMA vor**, sobald die Postleitzahl eingetragen ist |
+| **Adresse** | Straße, PLZ, Ort und Land – mit **Adresssuche**: Straße und Hausnummer eintippen, Adresse anklicken, fertig |
 | **Vereinsdaten** | Wettkampfmitglied, Unterstützendes Mitglied |
 | **Fähigkeiten** | z. B. Standaufsicht, Erste Hilfe – wichtig für den Dienstplan |
 | **E-Mail-Adressen** | beliebig viele über **+ E-Mail** |
@@ -219,7 +219,9 @@ Pflichtfelder sind **Anrede, Vorname und Nachname**. Die **Adresse ist freiwilli
 
 **Ort und Land:** Für Österreich und Deutschland kennt VEMA alle Postleitzahlen. Gehört eine Postleitzahl zu mehreren Orten (in Deutschland häufig), klicken Sie den richtigen an. Den Ort können Sie jederzeit selbst eintippen; einen selbst eingetippten Ort überschreibt VEMA nicht. Bei Adressen in Deutschland wählen Sie zuerst das **Land**, dann ist die Postleitzahl fünfstellig. Mit **Anderes Land …** tragen Sie jedes weitere Land selbst ein. Bei Adressen außerhalb Österreichs steht das Land auch auf Briefen.
 
-> Quellen des Postleitzahlen-Verzeichnisses: Österreich: RTR-GmbH – data.rtr.at. Deutschland: [GeoNames](https://www.geonames.org), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Stadtteile zusammengefasst. Das Verzeichnis ist in VEMA enthalten, es werden keine Adressen an andere Dienste gesendet.
+**Adresssuche:** Tippen Sie bei österreichischen Adressen Straße und Hausnummer ein, z. B. „Dorfstraße 12“. VEMA zeigt passende Adressen, jene in der Nähe Ihres Vereins zuerst. Ein Klick füllt Straße, Postleitzahl und Ort aus. Gibt es die Straße in vielen Orten, schreiben Sie den Ort oder die Postleitzahl dazu, z. B. „Dorfstraße 12, Wörgl“. Kennt VEMA eine Adresse nicht (z. B. einen Neubau), tragen Sie sie einfach selbst ein. Für Adressen im Ausland gibt es keine Adresssuche.
+
+> Quellen des Postleitzahlen-Verzeichnisses: Österreich: RTR-GmbH – data.rtr.at. Deutschland: [GeoNames](https://www.geonames.org), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Stadtteile zusammengefasst. Adresssuche: © Österreichisches Adressregister, Stichtagsdaten vom 01.10.2026, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die Verzeichnisse sind in VEMA enthalten, es werden keine Adressen an andere Dienste gesendet.
 
 Mit **Mitglied anlegen** speichern.
 

@@ -36,8 +36,6 @@ class ApplicationShow extends Component
 
     public string $dateOfBirth = '';
 
-    public string $street = '';
-
     public string $email = '';
 
     public string $phone = '';

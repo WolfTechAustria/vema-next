@@ -84,28 +84,7 @@
             </div>
 
 
-            <div>
-
-                <label class="mb-1 block text-sm font-medium text-slate-700">
-                    Straße
-                </label>
-
-                <input
-                    type="text"
-                    wire:model="street"
-                    class="w-full rounded-lg border border-slate-300 px-3 py-2"
-                >
-
-                @error('street')
-                <p class="mt-1 text-xs text-red-600">
-                    {{ $message }}
-                </p>
-                @enderror
-
-            </div>
-
-
-            @include('partials.address-fields')
+            @include('partials.address-fields', ['ownAddress' => true])
 
 
             <div class="border-t border-slate-200 pt-5">

@@ -103,18 +103,6 @@
 
             <div class="space-y-4 p-4 sm:p-6">
 
-                <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">
-                        Straße
-                    </label>
-
-                    <input
-                        type="text"
-                        wire:model="street"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2"
-                    >
-                </div>
-
                 @include('partials.address-fields')
 
             </div>
