@@ -4,13 +4,17 @@ namespace App\Livewire\MemberPortal;
 
 use App\Enums\EventResponseStatus;
 use App\Models\ClubEvent;
+use App\Models\ClubEventCategory;
 use App\Models\ClubEventResponse;
 use App\Models\ClubEventSource;
+use App\Models\Member;
 use App\Models\MemberDutySettings;
 use App\Services\ActiveMemberResolver;
 use App\Services\ActivityLogger;
 use App\Services\EventAttendance;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
 
 class MyEvents extends Component
@@ -23,6 +27,11 @@ class MyEvents extends Component
     public int $visibleUpcomingCount = self::UPCOMING_PAGE_SIZE;
 
     private const UPCOMING_PAGE_SIZE = 5;
+
+    /**
+     * Termine abgewählter Kategorien vorübergehend mit anzeigen.
+     */
+    public bool $showHidden = false;
 
     public function mount(ActiveMemberResolver $resolver): void
     {
@@ -117,6 +126,43 @@ class MyEvents extends Component
         );
     }
 
+    /**
+     * Terminkategorie in Terminliste und Kalender-Abo ab- oder wieder anwählen.
+     */
+    public function toggleCategory(int $categoryID): void
+    {
+        $member = app(ActiveMemberResolver::class)->resolve();
+        $category = ClubEventCategory::query()->findOrFail($categoryID);
+
+        $isHidden = $member->hiddenEventCategories()->toggle([$category->categoryID])['attached'] !== [];
+
+        ActivityLogger::log(
+            'portal.event_category_toggled',
+            'Mitglied "'.$member->full_name.'" (#'.$member->memberID.') hat die Terminkategorie „'.$category->name.'“ '
+                .($isHidden ? 'abgewählt.' : 'ausgewählt.'),
+            'ClubEventCategory',
+            $category->categoryID,
+            ActivityLogger::changes(
+                ['shown' => $isHidden],
+                ['shown' => ! $isHidden],
+                ['shown' => 'Wird angezeigt']
+            )
+        );
+    }
+
+    public function chooseAllCategories(bool $shown): void
+    {
+        $member = app(ActiveMemberResolver::class)->resolve();
+        $member->hiddenEventCategories()->sync($shown ? [] : ClubEventCategory::query()->pluck('categoryID')->all());
+
+        ActivityLogger::log(
+            'portal.event_category_toggled',
+            'Mitglied "'.$member->full_name.'" (#'.$member->memberID.') hat alle Terminkategorien '.($shown ? 'ausgewählt.' : 'abgewählt.'),
+            'Member',
+            $member->memberID
+        );
+    }
+
     public function regenerateIcalLink(): void
     {
         $member = app(ActiveMemberResolver::class)->resolve();
@@ -152,7 +198,14 @@ class MyEvents extends Component
             ->upcoming()
             ->visibleTo($member);
 
+        $visibleEvents = $eventsQuery->count();
+
+        if (! $this->showHidden) {
+            $eventsQuery->chosenBy($member);
+        }
+
         $totalEvents = $eventsQuery->count();
+        $subscribedSourceIDs = $member->subscribedEventSources()->pluck('tb_event_sources.sourceID')->all();
 
         $events = $eventsQuery
             ->with(['source', 'responses' => fn ($query) => $query->where('memberID', $member->memberID)])
@@ -170,10 +223,41 @@ class MyEvents extends Component
             'hiddenEventsCount' => $totalEvents - $events->count(),
             'member' => $member,
             'sources' => ClubEventSource::query()->where('active', true)->orderBy('name')->get(),
-            'subscribedSourceIDs' => $member->subscribedEventSources()->pluck('tb_event_sources.sourceID')->all(),
+            'subscribedSourceIDs' => $subscribedSourceIDs,
+            'categories' => $this->categories($member, $subscribedSourceIDs),
+            'hiddenCategoryIDs' => $member->hiddenEventCategories()->pluck('tb_event_categories.categoryID')->all(),
+            'notChosenCount' => $this->showHidden ? 0 : $visibleEvents - $totalEvents,
         ])->layout('layouts.app', [
             'title' => 'Termine | VEMA',
             'heading' => 'Termine',
         ]);
+    }
+
+    /**
+     * Kategorien mit den anstehenden Terminen, die das Mitglied sehen darf, und
+     * wie viele davon aus Vereinsterminen und eingeschalteten Kalendern kommen.
+     *
+     * @param  array<int, mixed>  $subscribedSourceIDs
+     * @return Collection<int, ClubEventCategory>
+     */
+    private function categories(Member $member, array $subscribedSourceIDs): Collection
+    {
+        return ClubEventCategory::query()
+            ->withCount([
+                'events as upcoming_count' => fn (Builder $query) => $this->visibleUpcoming($query, $member),
+                'events as calendar_count' => fn (Builder $query) => $this->visibleUpcoming($query, $member)
+                    ->where(fn (Builder $query) => $query->whereNull('sourceID')->orWhereIn('sourceID', $subscribedSourceIDs)),
+            ])
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * @param  Builder<ClubEvent>  $query
+     * @return Builder<ClubEvent>
+     */
+    private function visibleUpcoming(Builder $query, Member $member): Builder
+    {
+        return $query->upcoming()->visibleTo($member);
     }
 }

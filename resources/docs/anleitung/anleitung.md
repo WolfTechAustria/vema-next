@@ -554,6 +554,7 @@ Links auf der Seite steht das Formular **Neuer Termin**:
 | **Beschreibung** | weitere Informationen für die Mitglieder |
 | **Mitglieder können im Mitgliederportal zu- oder absagen** | standardmäßig an; abschalten für reine Informationstermine |
 | **Auf der Homepage zeigen (öffentlich)** | Termin erscheint auf der Vereinshomepage unter „Termine“ (Kapitel 16). Gilt nicht, solange der Termin nur für ausgewählte Mitglieder sichtbar ist |
+| **Kategorie** | erscheint, sobald es Kategorien gibt (Kapitel 7.6): **Automatisch nach Titel**, **Keine** oder eine bestimmte |
 | **Sichtbar für** | Wer den Termin sieht – siehe unten |
 
 Mit **Termin anlegen** speichern.
@@ -640,6 +641,27 @@ In der Liste der Kalender sehen Sie, wie viele Termine übernommen wurden, ob Zu
 - **Löschen:** entfernt den Kalender samt allen übernommenen Terminen und Rückmeldungen.
 
 > **Sicherheit:** Der iCal-Link wird verschlüsselt gespeichert, weil private Kalender-Links ein Geheimnis enthalten. Links auf interne Adressen (z. B. im eigenen Netzwerk) werden aus Sicherheitsgründen abgelehnt.
+
+### 7.6 Kategorien
+
+Ein Verbandskalender enthält oft viele Termine, die nicht jeden betreffen. Mit **Kategorien** wählen Ihre Mitglieder selbst aus, was sie in ihrer Terminliste und im Kalender-Abo am Handy sehen. Kategorien gelten für externe **und** eigene Termine.
+
+**Kategorien vorschlagen lassen:** Im Abschnitt **Kategorien** ganz unten auf der Seite klicken Sie auf **Kategorien vorschlagen**. VEMA sucht in den Titeln nach Mustern: Aus „1. Runde Bezirksliga LP“, „2. Runde Bezirksliga LP“ usw. wird z. B. „Bezirksliga LP“. Nach dem Hinzufügen eines externen Kalenders erscheinen passende Vorschläge von selbst.
+
+1. Haken Sie an, was Sie übernehmen wollen. Anzahl und Beispiele helfen beim Beurteilen.
+2. Ändern Sie bei Bedarf die Namen – Ihre Mitglieder sehen sie genau so.
+3. Mit **Angehakte zusammenfassen** machen Sie aus mehreren Vorschlägen eine Kategorie.
+4. **Angehakte übernehmen** legt die Kategorien an.
+
+**Selbst anlegen oder ändern:** Mit **+ Kategorie** bzw. **Bearbeiten** geben Sie Name und **Suchbegriffe** ein, einen je Zeile. Ein Termin passt, wenn alle Wörter einer Zeile im Titel vorkommen. Beispiel: Die Zeilen „Tiroler Meisterschaft“ und „TM“ finden beide Schreibweisen. Kurze Wörter bis drei Buchstaben müssen genau übereinstimmen. Darunter sehen Sie sofort, welche anstehenden Termine passen.
+
+**Gut zu wissen:**
+
+- Neue Termine ordnet VEMA automatisch zu, auch beim stündlichen Abgleich.
+- Passt ein Termin zu mehreren Kategorien, gehört er zu allen. Ausnahme: Der genauere Begriff geht vor – „Tiroler Meisterschaft“ zählt dann nicht auch zu „Meisterschaft“.
+- Termine **ohne Kategorie** sehen alle Mitglieder. Neue Kategorien sind für alle eingeschaltet, bis sie jemand abwählt.
+- Für wichtige Termine wie die Jahreshauptversammlung wählen Sie beim Termin **Kategorie: Keine**, dann kann sie niemand abwählen.
+- **Löschen** entfernt nur die Kategorie. Die Termine bleiben und sind wieder für alle sichtbar.
 
 ---
 
@@ -1294,6 +1316,7 @@ Unter **Termine** sehen Mitglieder die anstehenden Vereinstermine – zunächst 
 - Mit **Zusagen** bzw. **Absagen** melden sich Mitglieder zurück. Die gewählte Antwort steht beim Termin („Zugesagt“ / „Abgesagt“) und kann bis zum Termin jederzeit geändert werden.
 - Bei reinen Informationsterminen gibt es keine Knöpfe.
 - Termine, die der Verein nur für bestimmte Mitglieder freigegeben hat, sehen auch nur diese.
+- Hat der Verein **Kategorien** angelegt (Kapitel 7.6), steht oben **Was interessiert dich?**. Abgewählte Kategorien verschwinden aus der Terminliste und aus dem Kalender-Abo. Mit **Alle anzeigen** über der Liste sind sie vorübergehend wieder da. Termine ohne Kategorie, persönlich freigegebene und zugesagte Termine bleiben immer sichtbar. Für abgewählte Kategorien kommt auch keine Push-Nachricht über neue Termine.
 - Erfasst der Verein die Anwesenheit (Kapitel 7.4), steht darunter **Meine Anwesenheit** mit der Quote des laufenden Jahres und den letzten erfassten Terminen („Anwesend“ / „Nicht anwesend“).
 
 ### 13.7 Kalender-Abo
@@ -1304,8 +1327,10 @@ Das Abo enthält:
 
 - alle eigenen **Dienste**,
 - **Dienste anderer Mitglieder**, die sie freigegeben haben und für die der Schalter **In meinem Kalender-Abo** aktiv ist (13.5),
-- alle **Vereinstermine**, die das Mitglied sehen darf – außer solchen, für die es **abgesagt** hat,
-- Termine **externer Kalender** nur, wenn das Mitglied sie einschaltet: Auf der Seite **Termine** gibt es dafür unter **Weitere Kalender ins Abo übernehmen** pro Kalender einen Schalter (standardmäßig aus). Im Mitgliederbereich selbst werden diese Termine immer angezeigt.
+- alle **Vereinstermine**, die das Mitglied sehen darf – außer solchen, für die es **abgesagt** hat oder deren **Kategorie** es abgewählt hat (13.6),
+- Termine **externer Kalender** nur, wenn das Mitglied sie einschaltet: Auf der Seite **Termine** gibt es dafür unter **Weitere Kalender ins Abo übernehmen** pro Kalender einen Schalter (standardmäßig aus). In der Terminliste des Mitgliederbereichs stehen diese Termine auch ohne den Schalter. Abgewählte Kategorien fehlen auch hier.
+
+Am besten wählt das Mitglied zuerst aus, was es interessiert, und fügt den Link danach am Handy hinzu. Die Auswahl lässt sich jederzeit ändern: Der Link bleibt gleich, das Handy übernimmt die Änderung beim nächsten Abgleich.
 
 **Link erneuern** macht den alten Link ungültig (z. B. wenn er versehentlich weitergegeben wurde). Danach muss der neue Link im Kalender neu abonniert werden.
 

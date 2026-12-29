@@ -331,6 +331,34 @@
                     @enderror
                 </div>
 
+                @if($categories->isNotEmpty())
+                    <div>
+                        <label for="event-category" class="mb-1 block text-sm font-medium">
+                            Kategorie
+                        </label>
+
+                        <select
+                            id="event-category"
+                            wire:model="category"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2"
+                        >
+                            <option value="auto">Automatisch nach Titel</option>
+                            <option value="none">Keine</option>
+                            @foreach($categories as $option)
+                                <option value="{{ $option->categoryID }}">{{ $option->name }}</option>
+                            @endforeach
+                        </select>
+
+                        <p class="mt-1 text-xs text-slate-500">
+                            Wer diese Kategorie abgewählt hat, sieht den Termin nicht. Ohne Kategorie sehen ihn alle.
+                        </p>
+
+                        @error('category')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+
                 <label class="flex items-center gap-2 text-sm">
                     <input
                         type="checkbox"
@@ -484,6 +512,12 @@
                                             {{ $event->source->name }}
                                         </span>
                                     @endif
+
+                                    @foreach($event->categories as $eventCategory)
+                                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                                            {{ $eventCategory->name }}
+                                        </span>
+                                    @endforeach
 
                                     @if($event->series)
                                         <span
@@ -875,5 +909,7 @@
         </div>
 
     </section>
+
+    <livewire:events.categories key="event-categories" />
 
 </div>
