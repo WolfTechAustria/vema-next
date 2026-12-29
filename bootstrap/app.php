@@ -18,6 +18,7 @@ use App\Http\Middleware\UseDemoDatabase;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -36,7 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Eigene Domain einer Vereinshomepage: vor dem Routing auf /site umleiten.
-        $middleware->prepend(ServeHomepageHost::class);
+        // Davor muss die Domain weitergereichter Aufrufe feststehen (config/trustedproxy.php).
+        $middleware->prepend([TrustProxies::class, ServeHomepageHost::class]);
 
         // Meldungen von Stripe sind über ihre Signatur abgesichert.
         $middleware->preventRequestForgery(except: ['stripe/webhook']);

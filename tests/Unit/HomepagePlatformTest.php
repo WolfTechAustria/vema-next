@@ -47,6 +47,54 @@ describe('platform', function () {
     });
 });
 
+describe('forwarded club domains', function () {
+    beforeEach(function () {
+        bootMultiTenancyForTests();
+
+        $this->tenant = createTenantWithDatabase('mv-proxy', 'MV Weitergereicht', ['plan' => Plan::VereinPlus]);
+        $this->tenant->domains()->createMany([
+            ['domain' => 'vema.mv-proxy.at', 'purpose' => 'app'],
+            ['domain' => 'mv-proxy.at', 'purpose' => HomepageHosts::PURPOSE],
+            ['domain' => 'www.mv-proxy.at', 'purpose' => HomepageHosts::PURPOSE],
+        ]);
+
+        app(TenantManager::class)->runFor($this->tenant, function () {
+            HomepageSetting::current()->update(['enabled' => true, 'hero_title' => 'Willkommen beim MV Weitergereicht']);
+        });
+
+        config(['trustedproxy.proxies' => '203.0.113.5,127.0.0.1']);
+
+        $this->forwarded = fn (string $host, string $path, string $proxy = '203.0.113.5') => $this
+            ->withServerVariables(['REMOTE_ADDR' => $proxy])
+            ->withHeaders(['X-Forwarded-Host' => $host, 'X-Forwarded-Proto' => 'https', 'X-Forwarded-For' => '198.51.100.7'])
+            ->get('http://mv-proxy.vemat.test'.$path);
+    });
+
+    afterEach(function () {
+        shutdownMultiTenancyForTests();
+    });
+
+    it('serves app and homepage under the original domain', function () {
+        ($this->forwarded)('mv-proxy.at', '/')->assertOk()->assertSee('Willkommen beim MV Weitergereicht');
+        ($this->forwarded)('mv-proxy.at', '/login')->assertNotFound();
+        ($this->forwarded)('www.mv-proxy.at', '/')->assertRedirect('https://mv-proxy.at/');
+
+        ($this->forwarded)('vema.mv-proxy.at', '/dashboard')->assertRedirect('https://vema.mv-proxy.at/login');
+        expect(request()->ip())->toBe('198.51.100.7');
+    });
+
+    it('ignores the forwarded domain and address from other servers', function () {
+        ($this->forwarded)('vema.mv-proxy.at', '/dashboard', '192.0.2.9')->assertRedirect('http://mv-proxy.vemat.test/login');
+        expect(request()->ip())->toBe('192.0.2.9');
+    });
+
+    it('trusts nobody without configuration', function () {
+        config(['trustedproxy.proxies' => null]);
+
+        ($this->forwarded)('mv-proxy.at', '/dashboard')->assertRedirect('http://mv-proxy.vemat.test/login');
+    });
+});
+
 describe('domain command', function () {
     beforeEach(function () {
         bootMultiTenancyForTests();
