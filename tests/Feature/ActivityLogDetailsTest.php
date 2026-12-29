@@ -64,7 +64,7 @@ describe('members', function () {
 
     it('records profile changes members make in the portal', function () {
         $member = loginPortalMember();
-        $member->update(['street' => 'Alte Gasse 1', 'zip' => 6300]);
+        $member->update(['street' => 'Alte Gasse 1', 'zip' => '6300', 'city' => 'Wörgl']);
 
         Livewire::test(Profile::class)
             ->set('street', 'Neue Gasse 2')

@@ -288,8 +288,12 @@
 
                         <div>
                             {{ $member->zip }}
-                            {{ $member->city?->city }}
+                            {{ $member->city }}
                         </div>
+
+                        @if($member->foreignCountry())
+                            <div>{{ $member->foreignCountry() }}</div>
+                        @endif
 
                     </div>
 

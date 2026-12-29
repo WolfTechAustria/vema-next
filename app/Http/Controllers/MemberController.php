@@ -18,7 +18,6 @@ class MemberController extends Controller
 
         $members = Member::query()
             ->with([
-                'city',
                 'emails',
                 'phones',
             ])

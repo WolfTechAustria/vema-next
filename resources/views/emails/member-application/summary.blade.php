@@ -2,7 +2,7 @@
     @foreach(array_filter([
         'Name' => $application->full_name,
         'Geburtsdatum' => $application->dateOfBirth?->format('d.m.Y'),
-        'Adresse' => trim(($application->street ? $application->street.', ' : '').$application->zip.' '.$application->city, ', '),
+        'Adresse' => $application->addressLine(),
         'E-Mail' => $application->email,
         'Telefon' => $application->phone,
         'Mitgliedsart' => $application->membership_type,

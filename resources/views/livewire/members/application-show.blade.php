@@ -112,17 +112,7 @@
                         </div>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-3">
-                        <div>
-                            <label class="mb-1 block text-sm font-medium">PLZ</label>
-                            <input type="text" wire:model="zip" class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                            @error('zip') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label class="mb-1 block text-sm font-medium">Ort</label>
-                            <input type="text" wire:model="city" class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                        </div>
-                    </div>
+                    @include('partials.address-fields')
 
                     <div class="grid gap-4 sm:grid-cols-3">
                         <div>

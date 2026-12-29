@@ -676,7 +676,7 @@ class Index extends Component
         if ($this->previewCircularID) {
             return CircularRecipient::query()
                 ->where('circularID', $this->previewCircularID)
-                ->with(['member.city', 'externalContact'])
+                ->with(['member', 'externalContact'])
                 ->get()
                 ->filter(fn (CircularRecipient $recipient) => $recipient->addressee() !== null)
                 ->sortBy('display_name', SORT_NATURAL | SORT_FLAG_CASE)
@@ -684,11 +684,11 @@ class Index extends Component
                 ->toBase();
         }
 
-        $members = Member::query()->with(['emails', 'city'])->whereIn('memberID', $this->selectedRecipients)->get();
+        $members = Member::query()->with('emails')->whereIn('memberID', $this->selectedRecipients)->get();
         $contacts = ExternalContact::query()->whereIn('externalContactID', $this->selectedExternalRecipients)->get();
 
         if ($members->isEmpty() && $contacts->isEmpty()) {
-            $members = Member::query()->with(['emails', 'city'])->where('active', 1)->orderBy('surname')->orderBy('name')->limit(1)->get();
+            $members = Member::query()->with('emails')->where('active', 1)->orderBy('surname')->orderBy('name')->limit(1)->get();
         }
 
         return $members->toBase()

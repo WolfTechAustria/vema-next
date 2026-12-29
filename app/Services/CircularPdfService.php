@@ -18,7 +18,6 @@ class CircularPdfService
      */
     public function renderForMember(Circular $circular, Member $member): string
     {
-        $member->loadMissing('city');
 
         $body = $this->renderer->circular(
             $circular->body_html ?? '',

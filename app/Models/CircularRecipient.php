@@ -71,7 +71,7 @@ class CircularRecipient extends Model
             ->where('circularID', $this->circularID)
             ->where('delivery_method', 'email')
             ->whereRaw('LOWER(TRIM(email)) = ?', [self::normalizeEmail($this->email)])
-            ->with(['member.city', 'externalContact'])
+            ->with(['member', 'externalContact'])
             ->orderBy('recipientID')
             ->get();
     }

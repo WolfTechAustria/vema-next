@@ -112,7 +112,12 @@
                 <br>
 
                 {{ $page['member']->zip }}
-                {{ $page['member']->city?->city }}
+                {{ $page['member']->city }}
+
+                @if($page['member']->foreignCountry())
+                    <br>
+                    {{ $page['member']->foreignCountry() }}
+                @endif
 
             </div>
 

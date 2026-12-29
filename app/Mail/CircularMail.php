@@ -37,7 +37,7 @@ class CircularMail extends Mailable
         $this->recipient = $recipient;
 
         $household ??= $recipient->emailHousehold();
-        $household->loadMissing(['member.city', 'externalContact']);
+        $household->loadMissing(['member', 'externalContact']);
 
         /*
          * Mitglieder bzw. externe Kontakte, die angesprochen werden.

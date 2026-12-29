@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Members;
 
+use App\Livewire\Concerns\EditsPostalAddress;
 use App\Models\Member;
 use App\Models\MemberEmail;
 use App\Models\MemberPhone;
@@ -13,6 +14,8 @@ use Livewire\Component;
 
 class Edit extends Component
 {
+    use EditsPostalAddress;
+
     public Member $member;
 
     public string $name = '';
@@ -24,8 +27,6 @@ class Edit extends Component
     public ?string $dateOfJoin = null;
 
     public string $street = '';
-
-    public string $zip = '';
 
     public bool $competitionMember = false;
 
@@ -49,7 +50,7 @@ class Edit extends Component
         $this->dateOfBirth = $member->dateOfBirth?->format('Y-m-d');
         $this->dateOfJoin = $member->dateOfJoin?->format('Y-m-d');
         $this->street = $member->street ?? '';
-        $this->zip = $this->sanitizeZip($member->zip ?? '');
+        $this->fillPostalAddress($member->zip, $member->city, $member->country);
         $this->competitionMember = (bool) $member->competitionMember;
         $this->supportingMember = (bool) $member->supportingMember;
 
@@ -87,7 +88,7 @@ class Edit extends Component
             'dateOfBirth' => ['nullable', 'date'],
             'dateOfJoin' => ['nullable', 'date'],
             'street' => ['nullable', 'string', 'max:255'],
-            'zip' => ['nullable', 'string', 'regex:/^\d{4}$/'],
+            ...$this->postalAddressRules(),
             'competitionMember' => ['boolean'],
             'supportingMember' => ['boolean'],
 
@@ -115,29 +116,7 @@ class Edit extends Component
 
     protected function messages(): array
     {
-        return [
-            'zip.regex' => 'Bitte nur die 4-stellige Postleitzahl eingeben, ohne Ortsname (z. B. 1010).',
-        ];
-    }
-
-    public function updatedZip(string $value): void
-    {
-        $this->zip = $this->sanitizeZip($value);
-    }
-
-    /**
-     * Falls "1010 Wien" statt "1010" eingegeben (oder als Altdatensatz
-     * gespeichert) wurde: automatisch nur die führenden Ziffern übernehmen.
-     * Der Ortsname wird ohnehin separat aus tb_city anhand der PLZ ermittelt
-     * und muss hier nicht eingegeben werden.
-     */
-    private function sanitizeZip(string $value): string
-    {
-        if (preg_match('/^(\d{4,})\D.*$/', trim($value), $matches)) {
-            return $matches[1];
-        }
-
-        return $value;
+        return $this->postalAddressMessages();
     }
 
     public function addEmail(): void
@@ -181,7 +160,7 @@ class Edit extends Component
             'dateOfBirth' => $validated['dateOfBirth'] ?: null,
             'dateOfJoin' => $validated['dateOfJoin'] ?: null,
             'street' => $validated['street'] ?: null,
-            'zip' => $validated['zip'] ?: null,
+            ...$this->postalAddressValues(),
             'competitionMember' => $validated['competitionMember'],
             'supportingMember' => $validated['supportingMember'],
         ]);

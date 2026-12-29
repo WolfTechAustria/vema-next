@@ -767,7 +767,7 @@ class Index extends Component
     ): void {
         $entry = MembershipFeeEntry::query()
             ->with([
-                'member.city',
+                'member',
                 'member.emails',
                 'year',
                 'prescriptions',

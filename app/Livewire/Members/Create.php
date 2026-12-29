@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Members;
 
+use App\Livewire\Concerns\EditsPostalAddress;
 use App\Models\Member;
 use App\Models\MemberEmail;
 use App\Models\MemberPhone;
@@ -18,6 +19,8 @@ use Throwable;
 
 class Create extends Component
 {
+    use EditsPostalAddress;
+
     public string $name = '';
 
     public string $surname = '';
@@ -29,8 +32,6 @@ class Create extends Component
     public ?string $dateOfJoin = null;
 
     public string $street = '';
-
-    public string $zip = '';
 
     public bool $competitionMember = false;
 
@@ -69,7 +70,7 @@ class Create extends Component
             'dateOfBirth' => ['nullable', 'date'],
             'dateOfJoin' => ['nullable', 'date'],
             'street' => ['nullable', 'string', 'max:255'],
-            'zip' => ['nullable', 'string', 'regex:/^\d{4}$/', 'max:20'],
+            ...$this->postalAddressRules(),
             'competitionMember' => ['boolean'],
             'supportingMember' => ['boolean'],
 
@@ -171,7 +172,7 @@ class Create extends Component
                 'dateOfBirth' => $validated['dateOfBirth'] ?: null,
                 'dateOfJoin' => $validated['dateOfJoin'] ?: null,
                 'street' => $validated['street'] ?: null,
-                'zip' => $validated['zip'] ?: null,
+                ...$this->postalAddressValues(),
                 'competitionMember' => $validated['competitionMember'],
                 'supportingMember' => $validated['supportingMember'],
             ]);
@@ -240,19 +241,7 @@ class Create extends Component
 
     protected function messages(): array
     {
-        return [
-            'zip.regex' => 'Bitte nur die 4-stellige Postleitzahl eingeben, ohne Ortsname (z. B. 1010).',
-        ];
-    }
-
-    public function updatedZip(string $value): void
-    {
-        // Falls jemand "1010 Wien" statt "1010" eingibt: automatisch nur die
-        // führenden Ziffern übernehmen. Der Ortsname wird ohnehin separat aus
-        // tb_city anhand der PLZ ermittelt und muss hier nicht eingegeben werden.
-        if (preg_match('/^(\d{4,})\D.*$/', trim($value), $matches)) {
-            $this->zip = $matches[1];
-        }
+        return $this->postalAddressMessages();
     }
 
     public function render()
