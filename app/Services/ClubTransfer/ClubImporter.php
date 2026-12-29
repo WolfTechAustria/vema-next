@@ -293,7 +293,7 @@ class ClubImporter
 
         if ($isRehearsal) {
             // Die Probekopie darf nicht auf die echten Postfächer zugreifen.
-            $setting->forceFill(['imap_host' => null, 'imap_password' => null]);
+            $setting->forceFill(['imap_host' => null, 'imap_password' => null, 'smtp_host' => null, 'smtp_password' => null]);
             HomepageSetting::query()->update(['mail_posts_password' => null]);
         }
 

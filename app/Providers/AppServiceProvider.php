@@ -24,6 +24,7 @@ use App\Services\UploadLimits;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -151,15 +152,21 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Absender aus den Vereinseinstellungen statt aus .env, sofern hinterlegt.
+     * Absender und Mailserver aus den Vereinseinstellungen statt aus .env, sofern hinterlegt.
      * Wird erst gesetzt, wenn der MailManager tatsächlich gebraucht wird —
      * so kostet nicht jeder Request eine Abfrage, und die Mailer übernehmen
      * die Adresse beim Erzeugen (auch für die IMAP-Kopie).
      */
     protected function configureClubMailSender(): void
     {
-        $this->app->afterResolving('mail.manager', function (): void {
-            app(ClubMailSender::class)->apply();
+        $this->app->afterResolving('mail.manager', function (MailManager $manager): void {
+            $sender = app(ClubMailSender::class);
+            $sender->register($manager);
+            $sender->apply();
+        });
+
+        Event::listen(function (MessageSending $event): void {
+            app(ClubMailSender::class)->prepare($event->data['__laravel_mailable'] ?? null);
         });
     }
 

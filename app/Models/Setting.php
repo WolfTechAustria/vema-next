@@ -29,6 +29,8 @@ class Setting extends Model
             'imap_port' => 'integer',
             'imap_validate_cert' => 'boolean',
             'imap_password' => 'encrypted',
+            'smtp_port' => 'integer',
+            'smtp_password' => 'encrypted',
             'application_enabled' => 'boolean',
             'application_signature' => 'boolean',
             'application_notify_emails' => 'array',
@@ -79,6 +81,14 @@ class Setting extends Model
     public function hasOwnImapAccount(): bool
     {
         return filled($this->imap_host);
+    }
+
+    /**
+     * Versand über den Mailserver des Vereins — sonst über den der Installation.
+     */
+    public function hasOwnSmtpAccount(): bool
+    {
+        return filled($this->smtp_host) && filled($this->mail_from_address);
     }
 
     /**

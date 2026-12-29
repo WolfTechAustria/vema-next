@@ -4,10 +4,13 @@ namespace App\Livewire\Admin\Settings;
 
 use App\Models\RecipientGroup;
 use App\Models\Setting;
+use App\Rules\PublicMailHost;
 use App\Services\ActivityLogger;
 use App\Services\ClubBranding;
 use App\Services\DemoMode;
 use App\Services\ImapSentMailService;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -59,6 +62,10 @@ class Documents extends Component
         'mail_from_address' => 'Absender-Adresse',
         'mail_from_name' => 'Absender-Name',
         'birthday_recipient_group' => 'Empfängergruppe für Geburtstags-Benachrichtigungen',
+        'smtp_host' => 'SMTP-Server',
+        'smtp_port' => 'SMTP-Port',
+        'smtp_username' => 'SMTP-Benutzername',
+        'smtp_password' => 'SMTP-Passwort',
         'imap_host' => 'IMAP-Server',
         'imap_port' => 'IMAP-Port',
         'imap_encryption' => 'IMAP-Verschlüsselung',
@@ -102,6 +109,17 @@ class Documents extends Component
 
     public string $birthday_recipient_group = '';
 
+    public string $smtp_host = '';
+
+    public string $smtp_port = '465';
+
+    public string $smtp_username = '';
+
+    /**
+     * Wird nie vorbefüllt; leer lassen = bisheriges Passwort behalten.
+     */
+    public string $smtp_password = '';
+
     public string $imap_host = '';
 
     public string $imap_port = '';
@@ -138,6 +156,10 @@ class Documents extends Component
         $this->mail_from_address = $setting->mail_from_address ?? '';
         $this->mail_from_name = $setting->mail_from_name ?? '';
         $this->birthday_recipient_group = $setting->birthday_recipient_group ?? '';
+
+        $this->smtp_host = $setting->smtp_host ?? '';
+        $this->smtp_port = (string) ($setting->smtp_port ?: 465);
+        $this->smtp_username = $setting->smtp_username ?? '';
 
         $this->imap_host = $setting->imap_host ?? '';
         $this->imap_port = $setting->imap_port ? (string) $setting->imap_port : '';
@@ -264,10 +286,17 @@ class Documents extends Component
 
     public function saveMail(): void
     {
+        $this->smtp_host = trim($this->smtp_host);
+        $this->smtp_username = trim($this->smtp_username);
+
         $validated = $this->validate([
-            'mail_from_address' => ['nullable', 'email', 'max:150'],
+            'mail_from_address' => ['nullable', 'required_with:smtp_host', 'email', 'max:150'],
             'mail_from_name' => ['nullable', 'string', 'max:150'],
             'birthday_recipient_group' => ['nullable', 'string', Rule::exists(RecipientGroup::class, 'name')],
+            'smtp_host' => ['nullable', 'string', 'max:150', new PublicMailHost],
+            'smtp_port' => ['required', Rule::in(['465', '587'])],
+            'smtp_username' => ['nullable', 'required_with:smtp_host', 'string', 'max:150'],
+            'smtp_password' => [Rule::requiredIf(fn (): bool => $this->needsSmtpPassword()), 'nullable', 'string', 'max:255'],
             'imap_host' => ['nullable', 'string', 'max:150'],
             'imap_port' => ['nullable', 'integer', 'between:1,65535'],
             'imap_encryption' => ['required', Rule::in(['ssl', 'tls', 'starttls', 'notls'])],
@@ -275,12 +304,19 @@ class Documents extends Component
             'imap_username' => ['nullable', 'required_with:imap_host', 'string', 'max:150'],
             'imap_password' => ['nullable', 'string', 'max:255'],
             'imap_sent_folder' => ['nullable', 'string', 'max:150'],
+        ], [
+            'mail_from_address.required_with' => 'Für den eigenen Mailserver bitte auch die Absender-Adresse eintragen.',
+            'smtp_username.required_with' => 'Bitte den Benutzernamen des Postfachs eintragen.',
+            'smtp_password.required' => 'Bitte das Passwort des Postfachs eintragen.',
         ]);
 
         $attributes = [
             'mail_from_address' => $validated['mail_from_address'] ?: null,
             'mail_from_name' => $validated['mail_from_name'] ?: null,
             'birthday_recipient_group' => $validated['birthday_recipient_group'] ?: null,
+            'smtp_host' => $validated['smtp_host'] ?: null,
+            'smtp_port' => $validated['smtp_host'] ? (int) $validated['smtp_port'] : null,
+            'smtp_username' => $validated['smtp_username'] ?: null,
             'imap_host' => $validated['imap_host'] ?: null,
             'imap_port' => $validated['imap_port'] ?: null,
             'imap_encryption' => $validated['imap_encryption'],
@@ -293,6 +329,14 @@ class Documents extends Component
             $attributes['imap_password'] = $validated['imap_password'];
         }
 
+        if (filled($validated['smtp_password'])) {
+            $attributes['smtp_password'] = $validated['smtp_password'];
+        }
+
+        if ($attributes['smtp_host'] === null) {
+            $attributes['smtp_password'] = null;
+        }
+
         if ($attributes['imap_host'] === null) {
             $attributes['imap_password'] = null;
         }
@@ -302,12 +346,13 @@ class Documents extends Component
         Setting::current()->update($attributes);
 
         $this->imap_password = '';
+        $this->smtp_password = '';
 
         $changes = ActivityLogger::changes(
             $before,
             Setting::current()->fresh()->only(array_keys(self::MAIL_ACTIVITY_LABELS)),
             self::MAIL_ACTIVITY_LABELS,
-            masked: ['imap_password']
+            masked: ['imap_password', 'smtp_password']
         );
 
         if ($changes !== []) {
@@ -319,6 +364,42 @@ class Documents extends Component
         }
 
         session()->flash('success', 'E-Mail-Einstellungen wurden gespeichert.');
+    }
+
+    /**
+     * Neuer Server oder neues Postfach: Das gespeicherte Passwort darf nicht
+     * ungefragt an einen anderen Server gehen.
+     */
+    private function needsSmtpPassword(): bool
+    {
+        $setting = Setting::current();
+
+        return $this->smtp_host !== '' && (
+            blank($setting->smtp_password)
+            || $setting->smtp_host !== $this->smtp_host
+            || $setting->smtp_username !== $this->smtp_username
+        );
+    }
+
+    /**
+     * Schickt eine Testmail mit den gespeicherten Einstellungen an den angemeldeten Benutzer.
+     */
+    public function sendTestMail(): void
+    {
+        $email = (string) auth()->user()?->email;
+
+        try {
+            Mail::raw(
+                'Diese Testmail wurde mit den gespeicherten E-Mail-Einstellungen verschickt.',
+                fn (Message $message) => $message->to($email)->subject('Testmail aus VEMA'),
+            );
+        } catch (Throwable $exception) {
+            session()->flash('error', 'Testmail konnte nicht verschickt werden: '.$exception->getMessage());
+
+            return;
+        }
+
+        session()->flash('success', 'Testmail an '.$email.' verschickt. Bitte dort auch den Absender prüfen.');
     }
 
     /**
@@ -382,6 +463,7 @@ class Documents extends Component
                 1 => $branding->path('signature_1') !== null,
                 2 => $branding->path('signature_2') !== null,
             ],
+            'hasStoredSmtpPassword' => filled($setting->smtp_password),
             'hasStoredImapPassword' => filled($setting->imap_password),
             'defaultBirthdayGroup' => config('birthday.recipient_group'),
             'recipientGroups' => RecipientGroup::query()->orderBy('name')->pluck('name'),

@@ -1097,8 +1097,9 @@ Leere Felder verwenden die Einstellungen des Servers.
 
 - **Absender-Adresse** und **Absender-Name** (leer = Vereinsname).
 - **Empfängergruppe für Geburtstags-Benachrichtigungen:** welche Empfängergruppe die automatischen Geburtstags-E-Mails erhält (Standard: „Vorstand“).
+- **Eigener Mailserver (SMTP):** Damit VEMA E-Mails über Ihr eigenes Vereinspostfach verschickt, tragen Sie **Server**, **Port und Verschlüsselung**, **Benutzername** und **Passwort** ein (die Daten erhalten Sie von Ihrem E-Mail-Anbieter). Die **Absender-Adresse** muss zu diesem Postfach passen. Ohne Angaben verschickt VEMA über den eigenen Server. Ist Ihr Mailserver einmal nicht erreichbar, melden Rundschreiben und Rechnungen einen Fehler; Anmelde-Links, Codes und Passwort-Mails gehen trotzdem hinaus.
 - **Gesendet-Ordner (IMAP):** Damit jede von VEMA versendete E-Mail auch im „Gesendet“-Ordner Ihres Vereinspostfachs landet, tragen Sie **Server**, **Port**, **Verschlüsselung**, **Benutzername**, **Passwort** und den Namen des **Gesendet-Ordners** ein (die Daten erhalten Sie von Ihrem E-Mail-Anbieter). Das Passwort wird verschlüsselt gespeichert; zum Behalten des gespeicherten Passworts das Feld leer lassen.
-- **Speichern**, danach mit **Gespeicherte Verbindung testen** prüfen, ob der Zugang funktioniert und der Ordner gefunden wird.
+- **Speichern**, danach mit **Testmail an mich senden** den Versand und mit **Gesendet-Ordner testen** den Zugang zum Postfach prüfen. Beide Tests verwenden die gespeicherten Angaben.
 
 > Alle Änderungen auf dieser Seite werden im Aktivitätsprotokoll festgehalten.
 
