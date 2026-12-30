@@ -247,30 +247,6 @@ parameters:
 			path: app/Http/Controllers/InvoiceController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\MemberAuthController\:\:logout\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MemberAuthController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\MemberAuthController\:\:magicLogin\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MemberAuthController.php
-
-		-
-			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\MemberLoginToken\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/MemberAuthController.php
-
-		-
-			message: '#^Relation ''emails'' is not found in App\\Models\\Member model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/MemberAuthController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$active\.$#'
 			identifier: property.notFound
 			count: 1

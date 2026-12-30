@@ -16,13 +16,14 @@ class MemberMagicLoginMail extends Mailable implements ExemptFromMailQuota
 
     public function __construct(
         public Member $member,
-        public string $token
+        public string $token,
+        public string $code
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Dein Login-Link zum Mitgliederbereich'
+            subject: 'Deine Anmeldung zum Mitgliederbereich'
         );
     }
 

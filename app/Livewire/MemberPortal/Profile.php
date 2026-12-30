@@ -2,11 +2,14 @@
 
 namespace App\Livewire\MemberPortal;
 
+use App\Http\Controllers\MemberImpersonationController;
 use App\Livewire\Concerns\EditsPostalAddress;
 use App\Models\Member;
+use App\Models\MemberAccount;
 use App\Models\MemberPhone;
 use App\Services\ActivityLogger;
 use App\Services\MemberFields;
+use App\Services\PersistentLogin;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -203,6 +206,30 @@ class Profile extends Component
             'success',
             'Deine Stammdaten wurden gespeichert.'
         );
+    }
+
+    /**
+     * Nach einem verlorenen Handy: Nur dieses Gerät bleibt angemeldet.
+     */
+    public function logoutOtherDevices(PersistentLogin $persistentLogin): void
+    {
+        $account = Auth::guard('member')->user();
+
+        abort_unless($account instanceof MemberAccount, 403);
+        abort_if(session()->has(MemberImpersonationController::SESSION_KEY), 403);
+
+        $persistentLogin->logoutOtherDevices($account);
+
+        ActivityLogger::log(
+            'portal.other_devices_logged_out',
+            'Mitglied "'.$account->email.'" hat sich auf allen anderen Geräten abgemeldet.',
+            'MemberAccount',
+            $account->accountID
+        );
+
+        session()->flash('success', 'Alle anderen Geräte sind abgemeldet.');
+
+        $this->redirectRoute('member.profile');
     }
 
     private function activeMember(): Member

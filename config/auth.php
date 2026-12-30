@@ -43,10 +43,14 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // „Angemeldet bleiben“ in Minuten, verlängert sich bei Nutzung (30 Tage).
+            'remember' => 60 * 24 * 30,
         ],
         'member' => [
             'driver' => 'session',
             'provider' => 'member_accounts',
+            // 400 Tage: so lange speichern Browser ein Cookie höchstens.
+            'remember' => 60 * 24 * 400,
         ],
 
         // Plattform-Betreiber (nur TENANCY_MODE=multi, Plattform-Host).

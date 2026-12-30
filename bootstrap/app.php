@@ -4,6 +4,7 @@ use App\Exceptions\MailQuotaExceededException;
 use App\Http\Controllers\HomepageController;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureHomepageIsPublished;
+use App\Http\Middleware\EnsureMemberProfileIsSelected;
 use App\Http\Middleware\EnsureStaffAccountIsActive;
 use App\Http\Middleware\EnsureTwoFactorIsConfigured;
 use App\Http\Middleware\EnsureUserCanManageAttendance;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'active.staff' => EnsureStaffAccountIsActive::class,
+            'member.profile' => EnsureMemberProfileIsSelected::class,
             'invoices' => EnsureUserCanManageInvoices::class,
             'feature' => EnsureFeatureEnabled::class,
             'homepage.manage' => EnsureUserCanManageHomepage::class,
@@ -55,13 +57,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'homepage.published' => EnsureHomepageIsPublished::class,
         ]);
 
-        // Plattform-Admin hat eigene Login-/Startseite, sonst wie bisher.
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs('central.admin.*')
-            ? route('central.admin.login')
-            : route('login'));
-        $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('central.admin.*')
-            ? route('central.admin.tenants')
-            : route('dashboard'));
+        // Plattform-Admin und Mitgliederbereich haben eigene Login-/Startseiten.
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->routeIs('central.admin.*') => route('central.admin.login'),
+            $request->routeIs('member.*') => route('member.login'),
+            default => route('login'),
+        });
+        $middleware->redirectUsersTo(fn (Request $request) => match (true) {
+            $request->routeIs('central.admin.*') => route('central.admin.tenants'),
+            $request->routeIs('member.*') => route('member.profile'),
+            default => route('dashboard'),
+        });
 
         // Verein erkennen, dann Testmodus: direkt nach StartSession, also vor
         // Auth und Route-Model-Binding — in genau dieser Reihenfolge.

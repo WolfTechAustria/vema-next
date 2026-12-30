@@ -30,6 +30,15 @@ class MemberAccount extends Authenticatable
         'password' => 'hashed',
     ];
 
+    /**
+     * Mitglieder haben kein Passwort. Laravel verwirft das „Angemeldet
+     * bleiben“-Cookie aber, wenn hier null zurückkommt.
+     */
+    public function getAuthPassword(): string
+    {
+        return (string) $this->password;
+    }
+
     public function member(): BelongsTo
     {
         return $this->belongsTo(

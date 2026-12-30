@@ -128,15 +128,16 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/reset-password', [ResetPasswordController::class, 'store'])
         ->name('password.update');
-
-    Route::livewire('/member/login', Login::class)
-        ->middleware('feature:member_portal')
-        ->name('member.login');
-
-    Route::get('/member/login/{token}', [MemberAuthController::class, 'magicLogin'])
-        ->middleware('feature:member_portal')
-        ->name('member.magic-login');
 });
+
+// Auch für angemeldete Funktionäre: Viele sind zugleich Mitglied.
+Route::livewire('/member/login', Login::class)
+    ->middleware(['guest:member', 'feature:member_portal'])
+    ->name('member.login');
+
+Route::get('/member/login/{token}', [MemberAuthController::class, 'magicLogin'])
+    ->middleware('feature:member_portal')
+    ->name('member.magic-login');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login/bestaetigen', [TwoFactorChallengeController::class, 'create'])
@@ -533,7 +534,7 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
         ->name('logout');
 });
 
-Route::middleware(['auth:member', 'feature:member_portal'])->group(function () {
+Route::middleware(['auth:member', 'feature:member_portal', 'member.profile'])->group(function () {
     Route::livewire('/member/profile', Profile::class)
         ->name('member.profile');
 

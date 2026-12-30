@@ -232,4 +232,25 @@
 
     </div>
 
+
+    @unless(session()->has(\App\Http\Controllers\MemberImpersonationController::SESSION_KEY))
+        <div class="mt-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-6 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h3 class="font-semibold text-slate-900">Angemeldete Geräte</h3>
+                <p class="mt-1 text-sm text-slate-500">
+                    Du bleibst auf deinen Geräten angemeldet. Handy verloren oder verkauft? Melde hier alle anderen Geräte ab.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                wire:click="logoutOtherDevices"
+                wire:confirm="Alle anderen Geräte abmelden? Dieses Gerät bleibt angemeldet."
+                class="shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+                Andere Geräte abmelden
+            </button>
+        </div>
+    @endunless
+
 </div>

@@ -86,12 +86,29 @@
                         </p>
 
                         <p style="
+                            margin:0 0 8px 0;
+                            font-size:15px;
+                            line-height:1.6;
+                        ">
+                            <strong>VEMA am Home-Bildschirm?</strong>
+                            Dann gib stattdessen diesen Code in der App ein:
+                        </p>
+
+                        <p style="
+                            margin:0 0 20px 0;
+                            font-size:28px;
+                            font-weight:bold;
+                            letter-spacing:6px;
+                        ">{{ $code }}</p>
+
+                        <p style="
                             margin:0;
                             font-size:13px;
                             line-height:1.6;
                             color:#64748b;
                         ">
-                            Der Link ist 30 Minuten gültig und kann nur einmal verwendet werden.
+                            Link und Code sind 30 Minuten gültig und funktionieren je einmal.
+                            Gib den Code nicht weiter.
                         </p>
 
                     </td>

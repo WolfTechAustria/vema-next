@@ -23,7 +23,7 @@ class LoginController extends Controller
 
     public function create()
     {
-        return view('auth.login');
+        return view('auth.login', ['rememberDays' => self::rememberDays()]);
     }
 
     public function store(Request $request, TwoFactorAuthentication $twoFactor)
@@ -72,6 +72,7 @@ class LoginController extends Controller
             $request->session()->put(TwoFactorChallengeController::SESSION_KEY, [
                 'user_id' => $user->id,
                 'expires_at' => now()->addMinutes(15)->getTimestamp(),
+                'remember' => $request->boolean('remember'),
             ]);
 
             if ($user->two_factor_method === TwoFactorAuthentication::METHOD_EMAIL) {
@@ -81,15 +82,15 @@ class LoginController extends Controller
             return redirect()->route('two-factor.challenge');
         }
 
-        return self::completeLogin($request, $user);
+        return self::completeLogin($request, $user, $request->boolean('remember'));
     }
 
     /**
      * Meldet den Funktionär an – nach Passwort und ggf. zweitem Faktor.
      */
-    public static function completeLogin(Request $request, User $user): RedirectResponse
+    public static function completeLogin(Request $request, User $user, bool $remember): RedirectResponse
     {
-        Auth::login($user);
+        Auth::login($user, $remember);
 
         $request->session()->regenerate();
 
@@ -101,6 +102,11 @@ class LoginController extends Controller
         );
 
         return redirect()->intended('/dashboard');
+    }
+
+    private static function rememberDays(): int
+    {
+        return intdiv((int) config('auth.guards.web.remember'), 60 * 24);
     }
 
     /**
@@ -147,7 +153,8 @@ class LoginController extends Controller
             );
         }
 
-        Auth::logout();
+        // Andere Geräte bleiben angemeldet.
+        Auth::guard('web')->logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
