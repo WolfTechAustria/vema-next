@@ -2,8 +2,10 @@
 
 namespace App\Livewire\MemberPortal;
 
+use App\Http\Middleware\EnsureMemberProfileIsSelected;
 use App\Models\Member;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Livewire\Component;
 
 class SelectProfile extends Component
@@ -25,6 +27,12 @@ class SelectProfile extends Component
         session([
             'active_member_id' => $member->memberID,
         ]);
+
+        Cookie::queue(
+            EnsureMemberProfileIsSelected::PROFILE_COOKIE,
+            (string) $member->memberID,
+            (int) config('auth.guards.member.remember')
+        );
 
         return redirect()->route('member.profile');
     }

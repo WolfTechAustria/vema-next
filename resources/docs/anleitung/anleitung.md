@@ -74,7 +74,10 @@ Rufen Sie die VEMA-Adresse Ihres Vereins im Browser auf. Es erscheint die Anmeld
 
 1. **Benutzername oder E-Mail-Adresse** eingeben. Teilen sich mehrere Zugänge dieselbe E-Mail-Adresse, wird der Zugang angemeldet, zu dem das Passwort passt.
 2. **Passwort** eingeben.
-3. Auf **Anmelden** klicken.
+3. Auf Wunsch **Auf diesem Gerät angemeldet bleiben** ankreuzen.
+4. Auf **Anmelden** klicken.
+
+**Angemeldet bleiben:** Mit dem Häkchen bleiben Sie auf diesem Gerät angemeldet, bis Sie sich abmelden oder VEMA 30 Tage lang nicht nutzen – auch in der App am Home-Bildschirm. Ohne Häkchen endet die Anmeldung nach zwei Stunden ohne Nutzung. Verwenden Sie es nur auf eigenen Geräten mit Bildschirmsperre. **Abmelden** gilt nur für das Gerät, auf dem Sie gerade arbeiten. Handy verloren? Ändern Sie Ihr Passwort über **Passwort vergessen?**, dann müssen sich alle Geräte neu anmelden.
 
 > **Sicherheit:** Nach 5 fehlgeschlagenen Versuchen wird die Anmeldung für diesen Benutzer für 5 Minuten gesperrt. Gesperrte Benutzer werden auch während einer laufenden Sitzung sofort abgemeldet.
 
@@ -1245,18 +1248,22 @@ Mitglieder richten Push-Benachrichtigungen im Mitgliederbereich selbst ein (Kapi
 
 Im Mitgliederbereich können sich **alle Mitglieder** selbst anmelden – ganz ohne Passwort.
 
-### 13.1 Anmeldung per Login-Link
+### 13.1 Anmeldung per E-Mail
 
 ![Mitglieder-Login](bilder/03-mitglieder-login.png)
 
 1. Die Anmeldeseite des Mitgliederbereichs öffnen (auf der normalen Anmeldeseite **Zum Mitglieder-Login**).
 2. Die **E-Mail-Adresse** eingeben, die im Verein hinterlegt ist.
-3. **Login-Link anfordern** klicken.
-4. In der E-Mail auf den Link klicken – fertig.
+3. **Anmeldung per E-Mail anfordern** klicken.
+4. In der E-Mail auf den Link klicken – oder den sechsstelligen **Code** aus der E-Mail auf der Anmeldeseite eingeben.
 
-> Der Link ist **30 Minuten gültig** und funktioniert nur **einmal**. Pro E-Mail-Adresse können innerhalb von 10 Minuten höchstens 3 Links angefordert werden. Kommt keine E-Mail an, bitte den Spam-Ordner prüfen – und beim Verein nachfragen, ob die richtige Adresse hinterlegt ist.
+**App am Home-Bildschirm:** Hier immer den **Code** verwenden. Am iPhone und iPad öffnet sich der Link in Safari, und die App bekommt davon nichts mit.
 
-**Familien mit gemeinsamer E-Mail-Adresse:** Sind mehrere aktive Mitglieder mit derselben Adresse gespeichert, erscheint nach dem Login die Auswahl **Profil auswählen**. Über **Profil wechseln** kann jederzeit zwischen den Profilen gewechselt werden.
+**Angemeldet bleiben:** Mitglieder bleiben auf ihrem Gerät angemeldet, bis sie sich abmelden. Nach einem verlorenen oder verkauften Handy meldet das Mitglied unter **Mein Profil** mit **Andere Geräte abmelden** alle übrigen Geräte ab. Wird ein Mitglied inaktiv oder seine E-Mail-Adresse entfernt, endet der Zugang von selbst.
+
+> Link und Code sind **30 Minuten gültig** und funktionieren je **einmal**. Pro E-Mail-Adresse können innerhalb von 10 Minuten höchstens 3 E-Mails angefordert werden. Kommt keine E-Mail an, bitte den Spam-Ordner prüfen – und beim Verein nachfragen, ob die richtige Adresse hinterlegt ist.
+
+**Familien mit gemeinsamer E-Mail-Adresse:** Sind mehrere aktive Mitglieder mit derselben Adresse gespeichert, erscheint nach dem Login die Auswahl **Profil auswählen**. VEMA merkt sich das zuletzt gewählte Profil auf dem Gerät. Über **Profil wechseln** kann jederzeit zwischen den Profilen gewechselt werden.
 
 ### 13.2 Mein Profil
 

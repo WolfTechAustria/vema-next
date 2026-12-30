@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Member;
-use App\Models\MemberAccount;
 use App\Models\MemberLoginToken;
 use App\Services\ActivityLogger;
+use App\Services\MemberLogin;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class MemberAuthController extends Controller
 {
-    public function magicLogin(Request $request, string $token)
+    public function magicLogin(string $token, MemberLogin $memberLogin): RedirectResponse
     {
         $tokenHash = hash('sha256', $token);
 
@@ -27,7 +27,7 @@ class MemberAuthController extends Controller
             );
         }
 
-        abort_unless($loginToken, 403, 'Ungültiger oder bereits verwendeter Login-Link.');
+        abort_if($loginToken === null, 403, 'Ungültiger oder bereits verwendeter Login-Link.');
 
         if ($loginToken->isExpired()) {
             ActivityLogger::log(
@@ -42,90 +42,16 @@ class MemberAuthController extends Controller
             'Dieser Login-Link ist abgelaufen.'
         );
 
-        $members = Member::query()
-            ->where('active', true)
-            ->whereHas('emails', function ($query) use ($loginToken) {
-                $query->where('email', $loginToken->email);
-            })
-            ->orderBy('surname')
-            ->orderBy('name')
-            ->get();
-
-        if ($members->isEmpty()) {
-            ActivityLogger::log(
-                'member.login_failed',
-                'Login-Link für "'.$loginToken->email.'" verwendet, aber kein aktives Mitglied gefunden.'
-            );
-        }
-
-        abort_if(
-            $members->isEmpty(),
-            403,
-            'Für diese E-Mail-Adresse wurde kein aktives Mitglied gefunden.'
-        );
-
-        $account = MemberAccount::firstOrCreate(
-            [
-                'email' => $loginToken->email,
-            ],
-            [
-                'memberID' => $members->first()->memberID,
-                'email_verified_at' => now(),
-            ]
-        );
-
-        if (! $account->email_verified_at) {
-            $account->update([
-                'email_verified_at' => now(),
-            ]);
-        }
+        $target = $memberLogin->complete($loginToken->email);
 
         $loginToken->update([
             'used_at' => now(),
         ]);
 
-        Auth::guard('member')->login(
-            $account,
-            remember: true
-        );
-
-        $request->session()->regenerate();
-
-        $account->update([
-            'last_login_at' => now(),
-        ]);
-
-        ActivityLogger::log(
-            'member.login',
-            'Mitglied "'.$account->email.'" hat sich im Mitgliederbereich angemeldet.',
-            'MemberAccount',
-            $account->accountID
-        );
-
-        /*
-         * Genau ein Mitglied:
-         * direkt dieses Profil aktivieren.
-         */
-        if ($members->count() === 1) {
-
-            $request->session()->put(
-                'active_member_id',
-                $members->first()->memberID
-            );
-
-            return redirect()->route('member.profile');
-        }
-
-        /*
-         * Mehrere Mitglieder mit derselben E-Mail:
-         * noch kein Profil auswählen.
-         */
-        $request->session()->forget('active_member_id');
-
-        return redirect()->route('member.select-profile');
+        return redirect()->to($target);
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): RedirectResponse
     {
         $account = Auth::guard('member')->user();
 
@@ -138,7 +64,8 @@ class MemberAuthController extends Controller
             );
         }
 
-        Auth::guard('member')->logout();
+        // Andere Geräte des Mitglieds bleiben angemeldet.
+        Auth::guard('member')->logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -4,11 +4,12 @@ namespace App\Livewire\MemberAuth;
 
 use App\Mail\MemberMagicLoginMail;
 use App\Models\Member;
-use App\Models\MemberLoginToken;
 use App\Services\ImapSentMailService;
+use App\Services\MemberLogin;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Login extends Component
@@ -19,7 +20,20 @@ class Login extends Component
      */
     private const MAX_LINK_REQUESTS = 3;
 
+    /**
+     * Am iPhone lädt die App neu, wenn man zum Postfach und zurück wechselt.
+     */
+    private const SESSION_KEY = 'member_login_email';
+
     public string $email = '';
+
+    /**
+     * Adresse, an die der Code ging. Gesetzt, sobald einer eingegeben werden kann.
+     */
+    #[Locked]
+    public ?string $codeEmail = null;
+
+    public string $code = '';
 
     /**
      * Rückmeldung nach dem Anfordern des Links.
@@ -55,6 +69,15 @@ class Login extends Component
         ];
     }
 
+    public function mount(): void
+    {
+        $requested = session(self::SESSION_KEY);
+
+        if (is_array($requested) && $requested['expires_at'] > now()->getTimestamp()) {
+            $this->codeEmail = $requested['email'];
+        }
+    }
+
     public function updatedEmail(): void
     {
         $this->email = trim($this->email);
@@ -67,7 +90,40 @@ class Login extends Component
         }
     }
 
-    public function requestLoginLink(): void
+    /**
+     * Meldet mit dem Code aus der E-Mail an, in genau diesem Browser.
+     */
+    public function loginWithCode(MemberLogin $memberLogin): void
+    {
+        abort_if($this->codeEmail === null, 403);
+
+        $code = (string) preg_replace('/\D/', '', $this->code);
+
+        if (strlen($code) !== 6 || ! $memberLogin->acceptsCode($this->codeEmail, $code)) {
+            $this->addError('code', 'Der Code ist falsch oder abgelaufen. Nach mehreren falschen Eingaben brauchst du einen neuen.');
+
+            return;
+        }
+
+        $target = $memberLogin->complete($this->codeEmail);
+
+        session()->forget(self::SESSION_KEY);
+
+        $this->redirect($target);
+    }
+
+    /**
+     * Zurück zur Eingabe der E-Mail-Adresse.
+     */
+    public function startOver(): void
+    {
+        session()->forget(self::SESSION_KEY);
+
+        $this->reset('codeEmail', 'code', 'statusMessage');
+        $this->resetErrorBag();
+    }
+
+    public function requestLoginLink(MemberLogin $memberLogin): void
     {
         $this->email = trim($this->email);
         $this->statusMessage = null;
@@ -89,6 +145,15 @@ class Login extends Component
 
         RateLimiter::hit($throttleKey, 600);
 
+        // Auch bei unbekannter Adresse, damit nicht erkennbar ist, ob es sie gibt.
+        $this->codeEmail = $this->email;
+        $this->code = '';
+
+        session([self::SESSION_KEY => [
+            'email' => $this->email,
+            'expires_at' => now()->addMinutes(MemberLogin::VALID_MINUTES)->getTimestamp(),
+        ]]);
+
         $member = Member::query()
             ->where('active', 1)
             ->whereHas('emails', function ($query) {
@@ -102,35 +167,17 @@ class Login extends Component
          */
         if (! $member) {
             $this->statusMessage =
-                'Wenn diese E-Mail-Adresse bei uns hinterlegt ist, wurde ein Login-Link versendet.';
+                'Wenn diese E-Mail-Adresse bei uns hinterlegt ist, wurde eine E-Mail mit Link und Code versendet.';
 
             return;
         }
 
-        /*
-         * Alte noch offene Tokens dieses Mitglieds unbrauchbar machen.
-         */
-        MemberLoginToken::query()
-            ->where('memberID', $member->memberID)
-            ->whereNull('used_at')
-            ->delete();
-
-        /*
-         * Nur der Hash landet in der Datenbank.
-         * Der echte Token wird ausschließlich per E-Mail verschickt.
-         */
-        $plainToken = Str::random(64);
-
-        MemberLoginToken::create([
-            'memberID' => $member->memberID,
-            'email' => $this->email,
-            'token_hash' => hash('sha256', $plainToken),
-            'expires_at' => now()->addMinutes(30),
-        ]);
+        ['token' => $token, 'code' => $code] = $memberLogin->issue($member, $this->email);
 
         $mail = new MemberMagicLoginMail(
             member: $member,
-            token: $plainToken,
+            token: $token,
+            code: $code,
         );
 
         $rawMessage = null;
@@ -161,7 +208,7 @@ class Login extends Component
         }
 
         $this->statusMessage =
-            'Wenn diese E-Mail-Adresse bei uns hinterlegt ist, wurde ein Login-Link versendet.';
+            'Wenn diese E-Mail-Adresse bei uns hinterlegt ist, wurde eine E-Mail mit Link und Code versendet.';
     }
 
     public function render()

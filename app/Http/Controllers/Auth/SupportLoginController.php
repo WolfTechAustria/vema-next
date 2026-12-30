@@ -42,7 +42,7 @@ class SupportLoginController extends Controller
         abort_if($user === null, 404, 'Im Verein gibt es keinen aktiven Admin-Zugang.');
 
         // Eine vorhandene Anmeldung (Mitglied oder Vorstand) wird ersetzt.
-        Auth::guard('member')->logout();
+        Auth::guard('member')->logoutCurrentDevice();
         Auth::guard('web')->login($user);
 
         $request->session()->regenerate();

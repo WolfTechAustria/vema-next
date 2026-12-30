@@ -28,8 +28,80 @@
         </div>
 
 
+        @if(session('error'))
+            <div class="mx-6 mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:mx-8" role="alert">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        {{-- Code aus der E-Mail --}}
+        @if($codeEmail !== null)
+        <form
+            wire:key="member-login-code"
+            wire:submit="loginWithCode"
+            novalidate
+            class="px-6 py-7 sm:px-8"
+        >
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+                {{ $statusMessage ?? 'Wir haben dir eine E-Mail mit Link und Code geschickt.' }}
+                <span class="mt-1 block text-xs text-emerald-700">
+                    Beides ist 30 Minuten gültig. Bitte auch den Spam-Ordner prüfen.
+                </span>
+            </div>
+
+            <label for="member-code" class="mt-5 mb-1.5 block text-sm font-medium text-slate-700">
+                Code aus der E-Mail
+            </label>
+
+            <input
+                id="member-code"
+                type="text"
+                wire:model="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="7"
+                placeholder="123456"
+                autofocus
+                @error('code')
+                    aria-invalid="true"
+                    aria-describedby="member-code-error"
+                @enderror
+                class="w-full rounded-lg border bg-white px-3 py-2.5 text-center text-xl tracking-widest text-slate-900 outline-none transition focus:ring-2
+                {{ $errors->has('code')
+                    ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                    : 'border-slate-300 focus:border-slate-500 focus:ring-slate-200' }}"
+            >
+
+            @error('code')
+                <p id="member-code-error" class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+
+            <p class="mt-1.5 text-xs text-slate-500">
+                Nutzt du VEMA vom Home-Bildschirm, gib hier den Code ein. Im Browser kannst du auch einfach den Link antippen.
+            </p>
+
+            <button
+                type="submit"
+                wire:loading.attr="disabled"
+                wire:target="loginWithCode"
+                class="mt-5 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+                Anmelden
+            </button>
+
+            <button
+                type="button"
+                wire:click="startOver"
+                class="mt-4 w-full text-center text-xs font-medium text-slate-500 hover:text-slate-800"
+            >
+                Neue E-Mail anfordern oder andere Adresse verwenden
+            </button>
+        </form>
+        @else
+
         {{-- Login --}}
         <form
+            wire:key="member-login-email"
             wire:submit="requestLoginLink"
             novalidate
             class="px-6 py-7 sm:px-8"
@@ -108,31 +180,21 @@
                     wire:loading.remove
                     wire:target="requestLoginLink"
                 >
-                    Login-Link anfordern
+                    Anmeldung per E-Mail anfordern
                 </span>
 
                 <span
                     wire:loading
                     wire:target="requestLoginLink"
                 >
-                    Link wird versendet …
+                    E-Mail wird versendet …
                 </span>
 
             </button>
 
 
-            @if($statusMessage)
-
-                <div class="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
-                    {{ $statusMessage }}
-                    <span class="mt-1 block text-xs text-emerald-700">
-                        Der Link ist 30 Minuten gültig. Bitte auch den Spam-Ordner prüfen.
-                    </span>
-                </div>
-
-            @endif
-
         </form>
+        @endif
 
 
         {{-- Interner Zugang --}}

@@ -131,6 +131,21 @@
                 </div>
 
 
+                <label class="flex items-start gap-2 text-sm text-slate-700">
+                    <input
+                        type="checkbox"
+                        name="remember"
+                        value="1"
+                        @checked(old('remember'))
+                        class="mt-0.5 rounded border-slate-300"
+                    >
+                    <span>
+                        Auf diesem Gerät angemeldet bleiben
+                        <span class="block text-xs text-slate-500">Endet nach {{ $rememberDays }} Tagen ohne Nutzung. Nur auf eigenen Geräten verwenden.</span>
+                    </span>
+                </label>
+
+
                 @if($errors->any())
 
                 <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">

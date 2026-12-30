@@ -61,7 +61,8 @@ class MemberImpersonationController extends Controller
 
         $memberID = $request->session()->get('active_member_id');
 
-        Auth::guard('member')->logout();
+        // Nicht logout(): das würde das Mitglied auf seinen Geräten abmelden.
+        Auth::guard('member')->logoutCurrentDevice();
 
         $request->session()->forget(['active_member_id', self::SESSION_KEY]);
         $request->session()->regenerate();

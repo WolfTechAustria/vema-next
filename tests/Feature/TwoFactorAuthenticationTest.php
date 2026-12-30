@@ -185,3 +185,16 @@ it('lets admins require and reset two factor', function () {
     expect($staff->fresh()->two_factor_confirmed_at)->toBeNull()
         ->and($staff->fresh()->two_factor_secret)->toBeNull();
 });
+
+it('stays signed in only after the second factor', function () {
+    requireTwoFactor();
+    $user = twoFactorStaff(TwoFactorAuthentication::METHOD_APP);
+    $cookie = auth()->guard('web')->getRecallerName();
+
+    $login = $this->post('/login', ['username' => 'eva', 'password' => 'geheimes-passwort', 'remember' => '1']);
+    expect($login->getCookie($cookie))->toBeNull();
+
+    $response = $this->post(route('two-factor.challenge'), ['code' => currentTotp()])->assertRedirect('/dashboard');
+    expect($response->getCookie($cookie))->not->toBeNull()
+        ->and(auth()->guard('web')->id())->toBe($user->id);
+});

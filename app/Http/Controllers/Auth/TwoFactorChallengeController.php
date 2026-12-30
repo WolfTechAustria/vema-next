@@ -68,6 +68,8 @@ class TwoFactorChallengeController extends Controller
             throw ValidationException::withMessages(['code' => 'Der Code ist falsch oder abgelaufen.']);
         }
 
+        $remember = (bool) $request->session()->get(self::SESSION_KEY.'.remember', false);
+
         RateLimiter::clear($throttleKey);
         $request->session()->forget(self::SESSION_KEY);
 
@@ -75,7 +77,7 @@ class TwoFactorChallengeController extends Controller
             $twoFactor->trustDevice($user);
         }
 
-        return LoginController::completeLogin($request, $user);
+        return LoginController::completeLogin($request, $user, $remember);
     }
 
     public function resend(Request $request, TwoFactorAuthentication $twoFactor): RedirectResponse

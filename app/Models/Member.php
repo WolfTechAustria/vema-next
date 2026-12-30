@@ -471,4 +471,20 @@ class Member extends Model
             ...app(MemberFields::class)->snapshot($this),
         ];
     }
+
+    /**
+     * Aktive Mitglieder, die sich mit dieser E-Mail-Adresse im
+     * Mitgliederbereich anmelden (bei Familien mehrere).
+     *
+     * @param  Builder<Member>  $query
+     * @return Builder<Member>
+     */
+    public function scopeWithLoginEmail(Builder $query, string $email): Builder
+    {
+        return $query
+            ->where('active', true)
+            ->whereIn('memberID', MemberEmail::query()->where('email', $email)->select('memberID'))
+            ->orderBy('surname')
+            ->orderBy('name');
+    }
 }
