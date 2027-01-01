@@ -482,6 +482,31 @@ class Index extends Component
         );
     }
 
+    /**
+     * Briefe für ausgewählte Mitglieder, auch wenn sie eine E-Mail-Adresse
+     * haben (z. B. weil diese abgelehnt wird). Gelten als per Post versendet.
+     */
+    public function printSelectedForPost(): void
+    {
+        $entryIds = MembershipFeeEntry::query()
+            ->whereIn('entryID', $this->selectedEntries)
+            ->where('status', 'open')
+            ->pluck('entryID');
+
+        if ($entryIds->isEmpty()) {
+            $this->addError('selectedEntries', 'Keine offenen Beiträge ausgewählt.');
+
+            return;
+        }
+
+        $this->selectedEntries = [];
+
+        $this->redirectRoute('membership-fees.prescriptions.selected', [
+            'entries' => $entryIds->implode(','),
+            'post' => 1,
+        ]);
+    }
+
     public function requestSelectedReminders(): void
     {
         $summary = $this->reminderSelectionSummary();

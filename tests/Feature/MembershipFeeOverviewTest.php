@@ -255,6 +255,27 @@ describe('guided dispatch', function () {
         expect(MembershipFeePrescription::query()->count())->toBe(1);
     });
 
+    it('sends selected letters by post even when the member has an email address', function () {
+        $rejected = overviewFee('Abgelehnt', 'abgelehnt@example.test');
+        $paid = overviewFee('Bezahlt', 'bezahlt@example.test', 'paid');
+
+        $page = Livewire::test(MembershipFeesIndex::class)
+            ->set('selectedEntries', [(string) $rejected->entryID, (string) $paid->entryID])
+            ->call('printSelectedForPost')
+            ->assertSet('selectedEntries', []);
+
+        $this->get($page->effects['redirect'])->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $letter = MembershipFeePrescription::query()->sole();
+
+        expect($letter->entryID)->toBe($rejected->entryID)
+            ->and($letter->delivery_method)->toBe('post')
+            ->and($letter->sent_at)->not->toBeNull();
+
+        $status = app(MembershipFeeYearStatus::class);
+        expect($status->pendingPrescriptions($status->entries($this->year))['email'])->toBeEmpty();
+    });
+
     it('sends only due reminders by email', function () {
         Mail::fake();
         overviewFee('Faellig', 'faellig@example.com', prescribedAt: '2026-03-01');
