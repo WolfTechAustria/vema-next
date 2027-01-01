@@ -940,6 +940,8 @@ Hier bearbeiten Sie die Texte für Beitragsvorschreibungen, Erinnerungen, Rundsc
 2. **Bezeichnung**, **Betreff** und **Text** anpassen (mit Fett, Kursiv, Listen usw.).
 3. **Template speichern**; **PDF Vorschau** zeigt das Ergebnis auf dem Briefpapier.
 
+**Betreff bei Vorschreibung und Erinnerung:** Der Betreff aus dem Template steht im Brief über dem Text und ist zugleich der Betreff der E-Mail. Platzhalter wie `{{year}}` oder `{{reminder_level}}` werden auch hier ersetzt. Unter **Darstellung des Betreffs im Brief** legen Sie für jedes der beiden Templates fest, ob der Betreff im Brief erscheint, und wählen **Schriftgröße**, **Ausrichtung**, **Schriftfarbe** und **Schriftstil** (fett, kursiv, unterstrichen). Die Zeile darunter zeigt sofort, wie er aussieht. Ist der Betreff im Brief ausgeblendet, gilt er weiterhin für die E-Mail. Die Anrede schreiben Sie selbst in den Text, z. B. „Hallo {{first_name}},“.
+
 Neue Vereine starten mit fertigen Vorlagen, die Sie an Ihren Verein anpassen können: **„Mitgliedsbeitragsvorschreibung“** und **„Mitgliedsbeitrag Erinnerung“** sowie die Willkommens-E-Mails **„Willkommen – neues Mitglied“** und **„Willkommen – neuer Funktionärszugang“**.
 
 > **Willkommens-E-Mails:** Hier bearbeiten Sie nur Betreff und Begrüßungstext. Die Buttons (Mitgliederbereich, WhatsApp-Community bzw. Passwort festlegen und Anmeldung) fügt VEMA automatisch darunter an. Unter der Vorlage stehen die jeweils passenden Platzhalter, z. B. `{{club_name}}` für den Vereinsnamen oder `{{username}}` für den Benutzernamen; eine PDF-Vorschau gibt es für E-Mail-Vorlagen nicht. Sie erscheinen auch nicht als Vorlage für Rundschreiben.

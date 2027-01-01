@@ -52,11 +52,6 @@
             margin-bottom: 4mm;
         }
 
-        .subject {
-            float: left;
-            width: 50%;
-        }
-
         .date {
             float: right;
             width: 50%;
@@ -143,14 +138,6 @@
 
             <div class="subject-row">
 
-                <div class="subject">
-                    Betrifft:
-                    <strong>
-                        Mitgliedsbeitrag
-                        {{ $page['year']->year }}
-                    </strong>
-                </div>
-
                 <div class="date">
                     {{ \App\Models\Setting::current()->letterDateLine() }}
                 </div>
@@ -158,6 +145,8 @@
                 <div class="clearfix"></div>
 
             </div>
+
+            @include('pdf.partials.fee-subject', ['entry' => $page['entry'], 'reminderLevel' => $page['reminderLevel'] ?? null])
 
             <div class="body-text">
                 {!! $page['body'] !!}

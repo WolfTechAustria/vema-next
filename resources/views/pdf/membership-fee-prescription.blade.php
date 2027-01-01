@@ -45,18 +45,6 @@
             margin-bottom: 4mm;
         }
 
-        .salutation {
-            margin-top: 2mm;
-            margin-bottom: 3mm;
-
-            text-align: center;
-
-            color: #d00000;
-
-            font-weight: bold;
-            text-decoration: underline;
-        }
-
         .body-text {
             font-size: 8.7pt;
             line-height: 1.18;
@@ -149,15 +137,8 @@
     </div>
 
 
-    {{-- Betreff + Datum --}}
+    {{-- Datum --}}
     <div class="subject-row">
-
-        <div class="subject">
-            Betrifft:
-            <strong>
-                Mitgliedsbeitrag {{ $year->year }}
-            </strong>
-        </div>
 
         <div class="date">
             {{ \App\Models\Setting::current()->letterDateLine() }}
@@ -168,13 +149,7 @@
     </div>
 
 
-    {{-- persönliche Anrede --}}
-    <div class="salutation">
-
-        Geschätztes Mitglied der {{ \App\Models\Setting::current()->name }},
-        {{ $salutation }} {{ $member->name }}!
-
-    </div>
+    @include('pdf.partials.fee-subject')
 
 
     <div class="body-text">

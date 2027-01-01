@@ -796,18 +796,6 @@ class Index extends Component
 
         $renderer = app(TemplateRendererService::class);
 
-        $gender = mb_strtolower(
-            trim((string) $member->gender)
-        );
-
-        $salutation = in_array(
-            $gender,
-            ['herr', 'm', 'male', 'männlich'],
-            true
-        )
-            ? 'lieber'
-            : 'liebe';
-
         $amount = $entry->amount
             ?? $year->default_amount;
 
@@ -829,10 +817,10 @@ class Index extends Component
                 'member' => $member,
                 'year' => $year,
                 'amount' => $amount,
-                'salutation' => $salutation,
                 'email' => $email,
                 'template' => $template,
                 'body' => $body,
+                'reminderLevel' => $reminderLevel,
             ]
         )->setPaper('a4', 'portrait');
 
@@ -876,6 +864,7 @@ class Index extends Component
             clubIban: $entry->member?->activeSepaMandate && app(PlanEntitlements::class)->allows(Feature::SepaDirectDebit)
                 ? null
                 : Setting::current()->iban,
+            subjectLine: $renderer->membershipFeeSubject($template, $entry, $reminderLevel),
         );
 
         $rawMessage = null;

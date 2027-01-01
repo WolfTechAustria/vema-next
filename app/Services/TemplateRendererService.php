@@ -28,6 +28,39 @@ class TemplateRendererService
         Template $template,
         MembershipFeeEntry $entry
     ): string {
+        return strtr($template->body_html, $this->membershipFeePlaceholders($entry));
+    }
+
+    public function membershipFeeReminder(
+        Template $template,
+        MembershipFeeEntry $entry,
+        int $reminderLevel
+    ): string {
+        return strtr($template->body_html, $this->membershipFeePlaceholders($entry, $reminderLevel));
+    }
+
+    /**
+     * Betreff für Brief und E-Mail. Ohne Eintrag im Template gilt
+     * „Mitgliedsbeitrag 2026“ bzw. „1. Erinnerung Mitgliedsbeitrag 2026“.
+     */
+    public function membershipFeeSubject(
+        Template $template,
+        MembershipFeeEntry $entry,
+        ?int $reminderLevel = null
+    ): string {
+        $subject = trim((string) $template->subject) ?: $template->defaultFeeSubject();
+
+        return trim(strtr($subject, $this->membershipFeePlaceholders(
+            $entry,
+            $template->key === Template::FEE_REMINDER ? ($reminderLevel ?? 1) : null
+        )));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function membershipFeePlaceholders(MembershipFeeEntry $entry, ?int $reminderLevel = null): array
+    {
         $entry->loadMissing([
             'member',
             'year',
@@ -51,7 +84,7 @@ class TemplateRendererService
             ? 'lieber'
             : 'liebe';
 
-        $variables = [
+        return [
             '{{first_name}}' => $member->name ?? '',
             '{{last_name}}' => $member->surname ?? '',
 
@@ -83,76 +116,10 @@ class TemplateRendererService
 
             '{{salutation}}' => $salutation,
 
-            ...app(MemberFields::class)->placeholders($member),
-        ];
-
-        return str_replace(
-            array_keys($variables),
-            array_values($variables),
-            $template->body_html
-        );
-    }
-
-    public function membershipFeeReminder(
-        Template $template,
-        MembershipFeeEntry $entry,
-        int $reminderLevel
-    ): string {
-        $member = $entry->member;
-        $year = $entry->year;
-
-        $amount = $entry->amount
-            ?? $year->default_amount;
-
-        $gender = mb_strtolower(
-            trim((string) $member->gender)
-        );
-
-        $salutation = in_array(
-            $gender,
-            ['herr', 'm', 'male', 'männlich'],
-            true
-        )
-            ? 'lieber'
-            : 'liebe';
-
-        $replacements = [
-            '{{first_name}}' => $member->name,
-            '{{last_name}}' => $member->surname,
-            '{{full_name}}' => trim(
-                $member->name.' '.$member->surname
-            ),
-
-            '{{street}}' => $member->street ?? '',
-            '{{zip}}' => $member->zip ?? '',
-            '{{city}}' => $member->city ?? '',
-
-            '{{year}}' => (string) $year->year,
-            '{{payment_reference}}' => app(MembershipFeePaymentReference::class)->for($entry),
-
-            '{{amount}}' => number_format(
-                (float) $amount,
-                2,
-                ',',
-                '.'
-            ),
-
-            '{{due_date}}' => $year->due_date
-                ? $year->due_date->format('d.m.Y')
-                : '',
-
-            '{{salutation}}' => $salutation,
-
-            '{{reminder_level}}' => (string) $reminderLevel,
+            ...($reminderLevel !== null ? ['{{reminder_level}}' => (string) $reminderLevel] : []),
 
             ...app(MemberFields::class)->placeholders($member),
         ];
-
-        return str_replace(
-            array_keys($replacements),
-            array_values($replacements),
-            $template->body_html
-        );
     }
 
     public function circular(
