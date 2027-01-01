@@ -16,6 +16,9 @@ class ActivityLogger
      * genau ein Guard ist je Request aktiv, die jeweils andere Spalte bleibt
      * leer. Optional mit den geänderten Feldern (siehe changes()).
      *
+     * Mit $continues wird ein eigener Eintrag fortgeschrieben, statt für jeden
+     * Abschnitt eines längeren Vorgangs einen neuen anzulegen.
+     *
      * @param  list<array{field: string, old: ?string, new: ?string, masked: bool}>|null  $changes
      */
     public static function log(
@@ -24,8 +27,9 @@ class ActivityLogger
         ?string $subjectType = null,
         ?int $subjectId = null,
         ?array $changes = null,
-    ): void {
-        ActivityLog::create([
+        ?int $continues = null,
+    ): ActivityLog {
+        return ActivityLog::query()->updateOrCreate(['activityLogID' => $continues], [
             'userID' => Auth::guard('web')->id(),
             'memberAccountID' => Auth::guard('member')->id(),
             'action' => $action,
