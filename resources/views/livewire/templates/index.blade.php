@@ -73,6 +73,82 @@
                 </div>
 
 
+                @if($this->selectedTemplate()?->isFeeLetter())
+                    <fieldset
+                        wire:key="subject-style-{{ $selectedTemplateID }}"
+                        x-data="{ style: $wire.entangle('subjectStyle') }"
+                        class="space-y-4 rounded-lg border border-slate-200 p-4"
+                    >
+                        <legend class="px-1 text-sm font-medium">Darstellung des Betreffs im Brief</legend>
+
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" x-model="style.show" class="rounded border-slate-300">
+                            Betreff im Brief anzeigen
+                        </label>
+
+                        <div x-show="style.show" class="space-y-4">
+                            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                <div>
+                                    <label for="subject-size" class="mb-1 block text-sm text-slate-600">Schriftgröße</label>
+                                    <select id="subject-size" x-model.number="style.size" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                        @foreach(\App\Models\Template::SUBJECT_SIZES as $size)
+                                            <option value="{{ $size }}">{{ $size }} pt</option>
+                                        @endforeach
+                                    </select>
+                                    @error('subjectStyle.size') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <label for="subject-align" class="mb-1 block text-sm text-slate-600">Ausrichtung</label>
+                                    <select id="subject-align" x-model="style.align" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                        @foreach(\App\Models\Template::SUBJECT_ALIGNMENTS as $align => $label)
+                                            <option value="{{ $align }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('subjectStyle.align') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <label for="subject-color" class="mb-1 block text-sm text-slate-600">Schriftfarbe</label>
+                                    <div class="flex items-center gap-2">
+                                        <input id="subject-color" type="color" x-model="style.color" class="h-9 w-14 cursor-pointer rounded border border-slate-300">
+                                        <span class="font-mono text-sm text-slate-500" x-text="style.color"></span>
+                                    </div>
+                                    @error('subjectStyle.color') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <span class="mb-1 block text-sm text-slate-600">Schriftstil</span>
+                                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                                        <label class="flex items-center gap-2"><input type="checkbox" x-model="style.bold" class="rounded border-slate-300"> Fett</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" x-model="style.italic" class="rounded border-slate-300"> Kursiv</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" x-model="style.underline" class="rounded border-slate-300"> Unterstrichen</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                class="break-words rounded-lg border border-dashed border-slate-300 bg-white px-4 py-3"
+                                x-text="$wire.subject || @js($this->selectedTemplate()->defaultFeeSubject())"
+                                :style="{
+                                    fontSize: style.size + 'pt',
+                                    fontWeight: style.bold ? 'bold' : 'normal',
+                                    fontStyle: style.italic ? 'italic' : 'normal',
+                                    textDecoration: style.underline ? 'underline' : 'none',
+                                    color: style.color,
+                                    textAlign: style.align,
+                                }"
+                            ></div>
+                        </div>
+
+                        <p class="text-xs text-slate-500">
+                            Die E-Mail zum Schreiben verwendet denselben Betreff, auch wenn er im Brief ausgeblendet ist.
+                            Die PDF-Vorschau zeigt den zuletzt gespeicherten Stand.
+                        </p>
+                    </fieldset>
+                @endif
+
+
                 <div>
                     <label class="mb-1 block text-sm font-medium">
                         Text

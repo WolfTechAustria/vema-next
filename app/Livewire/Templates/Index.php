@@ -6,6 +6,7 @@ use App\Models\Template;
 use App\Services\ActivityLogger;
 use App\Services\MemberFields;
 use App\Services\WelcomeMailService;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Index extends Component
@@ -19,6 +20,11 @@ class Index extends Component
     public string $subject = '';
 
     public string $bodyHtml = '';
+
+    /**
+     * @var array{show: bool, size: int|string, bold: bool, italic: bool, underline: bool, color: string, align: string}
+     */
+    public array $subjectStyle = Template::DEFAULT_SUBJECT_STYLE;
 
     // In der Livewire-Komponente
     public array $placeholders = [
@@ -70,6 +76,7 @@ class Index extends Component
         $this->name = $template->name;
         $this->subject = $template->subject ?? '';
         $this->bodyHtml = $template->body_html ?? '';
+        $this->subjectStyle = $template->subjectStyle();
     }
 
     public function save(): void
@@ -89,24 +96,44 @@ class Index extends Component
                 'required',
                 'string',
             ],
+            'subjectStyle.show' => ['required', 'boolean'],
+            'subjectStyle.size' => ['required', 'integer', Rule::in(Template::SUBJECT_SIZES)],
+            'subjectStyle.bold' => ['required', 'boolean'],
+            'subjectStyle.italic' => ['required', 'boolean'],
+            'subjectStyle.underline' => ['required', 'boolean'],
+            'subjectStyle.color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'subjectStyle.align' => ['required', Rule::in(array_keys(Template::SUBJECT_ALIGNMENTS))],
+        ], [
+            'subjectStyle.size.*' => 'Bitte eine Schriftgröße aus der Liste wählen.',
+            'subjectStyle.color.*' => 'Bitte eine gültige Farbe wählen.',
+            'subjectStyle.align.*' => 'Bitte eine Ausrichtung wählen.',
         ]);
 
         $template = Template::findOrFail(
             $this->selectedTemplateID
         );
 
-        $before = $template->only(array_keys(self::ACTIVITY_LABELS));
+        $before = $this->activitySnapshot($template);
 
         $template->update([
             'name' => $validated['name'],
             'subject' => $validated['subject'],
             'body_html' => $validated['bodyHtml'],
             'active' => true,
+            ...($template->isFeeLetter() ? ['subject_style' => [
+                'show' => (bool) $validated['subjectStyle']['show'],
+                'size' => (int) $validated['subjectStyle']['size'],
+                'bold' => (bool) $validated['subjectStyle']['bold'],
+                'italic' => (bool) $validated['subjectStyle']['italic'],
+                'underline' => (bool) $validated['subjectStyle']['underline'],
+                'color' => strtolower($validated['subjectStyle']['color']),
+                'align' => $validated['subjectStyle']['align'],
+            ]] : []),
         ]);
 
         $changes = ActivityLogger::changes(
             $before,
-            $template->fresh()->only(array_keys(self::ACTIVITY_LABELS)),
+            $this->activitySnapshot($template->fresh()),
             self::ACTIVITY_LABELS,
             masked: ['body_html']
         );
@@ -136,8 +163,20 @@ class Index extends Component
     private const ACTIVITY_LABELS = [
         'name' => 'Bezeichnung',
         'subject' => 'Betreff',
+        'subject_style' => 'Darstellung des Betreffs',
         'body_html' => 'Text',
     ];
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function activitySnapshot(Template $template): array
+    {
+        return [
+            ...$template->only(['name', 'subject', 'body_html']),
+            'subject_style' => $template->subjectStyleSummary(),
+        ];
+    }
 
     /**
      * Platzhalter der gewählten Vorlage — Willkommens-E-Mails kennen z. B.

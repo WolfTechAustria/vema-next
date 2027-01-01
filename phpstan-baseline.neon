@@ -391,7 +391,7 @@ parameters:
 			path: app/Http/Controllers/MembershipFeePrescriptionController.php
 
 		-
-			message: '#^Parameter \#1 \$pages of method App\\Http\\Controllers\\MembershipFeePrescriptionController\:\:archivePostLetters\(\) expects Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>, Illuminate\\Support\\Collection\<int, array\{entry\: App\\Models\\MembershipFeeEntry, member\: mixed, year\: mixed, amount\: mixed, salutation\: string, email\: mixed, body\: string\}\> given\.$#'
+			message: '#^Parameter \#1 \$pages of method App\\Http\\Controllers\\MembershipFeePrescriptionController\:\:archivePostLetters\(\) expects Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>, Illuminate\\Support\\Collection\<int, array\{entry\: App\\Models\\MembershipFeeEntry, member\: mixed, year\: mixed, amount\: mixed, email\: mixed, body\: string\}\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/MembershipFeePrescriptionController.php
@@ -4710,13 +4710,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\MembershipFeeEntry\:\:\$member\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Services/TemplateRendererService.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\MembershipFeeEntry\:\:\$year\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Services/TemplateRendererService.php
 
 		-

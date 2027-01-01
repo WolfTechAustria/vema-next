@@ -56,19 +56,6 @@ class MembershipFeePrescriptionController extends Controller
          */
         $amount = $entry->amount ?? $year->default_amount;
 
-        /*
-         * Bestehende Legacy-Anrede berücksichtigen.
-         */
-        $gender = mb_strtolower(trim((string) $member->gender));
-
-        $salutation = in_array(
-            $gender,
-            ['herr', 'm', 'male', 'männlich'],
-            true
-        )
-            ? 'lieber'
-            : 'liebe';
-
         $email = $member->emails->first()?->email;
 
         $pdf = Pdf::loadView('pdf.membership-fee-prescription', [
@@ -76,7 +63,6 @@ class MembershipFeePrescriptionController extends Controller
             'member' => $member,
             'year' => $year,
             'amount' => $amount,
-            'salutation' => $salutation,
             'email' => $email,
             'template' => $template,
             'body' => $body,
@@ -147,18 +133,6 @@ class MembershipFeePrescriptionController extends Controller
         $amount = $entry->amount
             ?? $year->default_amount;
 
-        $gender = mb_strtolower(
-            trim((string) $member->gender)
-        );
-
-        $salutation = in_array(
-            $gender,
-            ['herr', 'm', 'male', 'männlich'],
-            true
-        )
-            ? 'lieber'
-            : 'liebe';
-
         $email = $member->emails->first()?->email;
 
         $pdf = Pdf::loadView(
@@ -168,7 +142,6 @@ class MembershipFeePrescriptionController extends Controller
                 'member' => $member,
                 'year' => $year,
                 'amount' => $amount,
-                'salutation' => $salutation,
                 'email' => $email,
                 'template' => $template,
                 'body' => $body,
@@ -235,18 +208,6 @@ class MembershipFeePrescriptionController extends Controller
         ) {
             $member = $entry->member;
 
-            $gender = mb_strtolower(
-                trim((string) $member->gender)
-            );
-
-            $salutation = in_array(
-                $gender,
-                ['herr', 'm', 'male', 'männlich'],
-                true
-            )
-                ? 'lieber'
-                : 'liebe';
-
             return [
                 'entry' => $entry,
                 'member' => $member,
@@ -254,8 +215,6 @@ class MembershipFeePrescriptionController extends Controller
 
                 'amount' => $entry->amount
                     ?? $year->default_amount,
-
-                'salutation' => $salutation,
 
                 'email' => $member->emails
                     ->first()?->email,
@@ -351,25 +310,12 @@ class MembershipFeePrescriptionController extends Controller
             $member = $entry->member;
             $year = $entry->year;
 
-            $gender = mb_strtolower(
-                trim((string) $member->gender)
-            );
-
-            $salutation = in_array(
-                $gender,
-                ['herr', 'm', 'male', 'männlich'],
-                true
-            )
-                ? 'lieber'
-                : 'liebe';
-
             return [
                 'entry' => $entry,
                 'member' => $member,
                 'year' => $year,
                 'amount' => $entry->amount
                     ?? $year->default_amount,
-                'salutation' => $salutation,
                 'email' => $member->emails->first()?->email,
                 'body' => $renderer->membershipFeePrescription(
                     $template,
