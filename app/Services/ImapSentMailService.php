@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ClubProblemHint;
 use App\Models\Setting;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Log;
@@ -71,6 +72,8 @@ class ImapSentMailService
         } finally {
             $client->disconnect();
         }
+
+        app(ClubProblems::class)->resolve(ClubProblemHint::ImapAccount);
     }
 
     public function makeClient(): Client

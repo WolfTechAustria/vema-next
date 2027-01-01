@@ -9,6 +9,7 @@ use App\Http\Controllers\Central\SupportLoginController;
 use App\Livewire\Central\Admin\Account;
 use App\Livewire\Central\Admin\News;
 use App\Livewire\Central\Admin\Plans;
+use App\Livewire\Central\Admin\Problems;
 use App\Livewire\Central\Admin\TenantDetail;
 use App\Livewire\Central\Admin\Tenants;
 use App\Livewire\Central\Admin\Updates;
@@ -90,6 +91,8 @@ Route::domain(config('tenancy.platform_host'))->group(function () {
             Route::livewire('/neuigkeiten', News::class)->name('central.admin.news');
 
             Route::livewire('/widerrufe', Withdrawals::class)->name('central.admin.withdrawals');
+
+            Route::livewire('/probleme', Problems::class)->name('central.admin.problems');
 
             Route::livewire('/updates', Updates::class)->name('central.admin.updates');
 

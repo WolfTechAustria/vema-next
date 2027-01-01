@@ -18,10 +18,12 @@ use App\Services\MailPosts\MailPostInbox;
 use App\Services\MailQuota;
 use App\Services\PlanCatalog;
 use App\Services\PlanEntitlements;
+use App\Services\ProblemRecorder;
 use App\Services\StorageUsage;
 use App\Services\TenantManager;
 use App\Services\UploadLimits;
 use Carbon\CarbonImmutable;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Mail\MailManager;
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(MailQuota::class);
         $this->app->scoped(StorageUsage::class);
         $this->app->scoped(HomepageHosts::class);
+        $this->app->scoped(ProblemRecorder::class);
         $this->app->bind(MailPostInbox::class, ImapMailPostInbox::class);
 
         // Bezahlung der Pakete: eigener Webhook (routes/central.php).
@@ -73,6 +76,17 @@ class AppServiceProvider extends ServiceProvider
         $this->configurePlanFeatures();
         $this->configureUploads();
         $this->configureMailQuota();
+        $this->configureProblemRecording();
+    }
+
+    /**
+     * Probleme für den Plattform-Admin festhalten (nur Plattform-Betrieb).
+     */
+    protected function configureProblemRecording(): void
+    {
+        if (app(TenantManager::class)->isMultiTenant()) {
+            Event::listen(fn (MessageLogged $event) => app(ProblemRecorder::class)->fromLog($event));
+        }
     }
 
     /**
