@@ -4,6 +4,7 @@ namespace App\Services\Billing;
 
 use App\Enums\BillingInterval;
 use App\Enums\Plan;
+use App\Enums\TenantStatus;
 use App\Mail\Central\BillingPaymentMail;
 use App\Mail\Central\PlatformNotificationMail;
 use App\Mail\Central\TenantPaymentMail;
@@ -144,7 +145,7 @@ class PlanBilling
                 $this->grant($tenant, $subscription);
                 $this->notifyAboutChanges($tenant, $wasLive ? $previous : null, $subscription);
             } elseif ($wasLive && $tenant->fresh()->liveSubscription() === null) {
-                $this->revoke($tenant, ($stripeSubscription['cancellation_details']['reason'] ?? null) === 'payment_failed');
+                $this->revoke($tenant, $previous, $subscription, ($stripeSubscription['cancellation_details']['reason'] ?? null) === 'payment_failed');
             }
         });
     }
@@ -246,9 +247,9 @@ class PlanBilling
     /**
      * Abo beendet: weiter mit dem kostenlosen Paket, Daten bleiben erhalten.
      * Liegt es an der Zahlung, erfährt es der Verein, egal ob VEMA oder Stripe
-     * das Abo beendet hat.
+     * das Abo beendet hat; ebenso, wenn es vor dem Ende der Laufzeit endet.
      */
-    private function revoke(Tenant $tenant, bool $endedByStripeForPayment): void
+    private function revoke(Tenant $tenant, TenantSubscription $previous, TenantSubscription $ended, bool $endedByStripeForPayment): void
     {
         $isPaymentIssue = $endedByStripeForPayment || $tenant->payment_failed_at !== null;
 
@@ -258,7 +259,25 @@ class PlanBilling
         if ($isPaymentIssue) {
             $this->mailAfterCommit($tenant->contact_email, new TenantPaymentMail($tenant, TenantPaymentMail::ENDED));
             $this->notifyPlatform($tenant, 'Abo wegen Zahlungsverzug beendet', 'Die offene Rechnung bitte in Stripe prüfen und bei Bedarf stornieren.');
+        } elseif ($this->endedEarly($previous, $ended)) {
+            // Bei einer Löschung ist der Verein schon informiert.
+            if ($tenant->status !== TenantStatus::Deleting) {
+                $this->mailAfterCommit($tenant->contact_email, new TenantPaymentMail($tenant, TenantPaymentMail::ENDED_EARLY, $ended->plan));
+            }
+
+            $this->notifyPlatform($tenant, 'Paket sofort beendet', "{$this->describe($ended)}. Es gilt ab sofort Starter. Ob etwas zu erstatten oder eine Rechnung zu stornieren ist, bitte in Stripe prüfen.");
         }
+    }
+
+    /**
+     * Vor dem angekündigten bzw. bezahlten Ende beendet? Stripe beendet ein
+     * gekündigtes Abo nicht auf die Sekunde genau, daher eine Stunde Spielraum.
+     */
+    private function endedEarly(TenantSubscription $previous, TenantSubscription $ended): bool
+    {
+        $plannedEnd = $previous->ends_at ?? $ended->current_period_end;
+
+        return $plannedEnd === null || ($ended->ends_at ?? now())->lt($plannedEnd->copy()->subHour());
     }
 
     /**
@@ -436,7 +455,9 @@ class PlanBilling
     }
 
     /**
-     * Vor dem Löschen eines Vereins: alle Abos sofort beenden.
+     * Vor dem Löschen eines Vereins: alle Abos sofort beenden. Der Stand wird
+     * gleich gespeichert, damit die Meldung von Stripe während der Löschung
+     * keine E-Mail über ein beendetes Paket auslöst.
      */
     public function cancelAll(Tenant $tenant): void
     {
@@ -446,6 +467,7 @@ class PlanBilling
 
         foreach ($this->stripe->liveSubscriptions($tenant->stripe_id) as $subscription) {
             $this->stripe->cancelSubscription($subscription['id']);
+            $tenant->subscriptions()->where('stripe_id', $subscription['id'])->update(['stripe_status' => 'canceled']);
         }
     }
 

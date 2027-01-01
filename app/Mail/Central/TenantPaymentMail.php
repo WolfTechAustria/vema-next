@@ -2,6 +2,7 @@
 
 namespace App\Mail\Central;
 
+use App\Enums\Plan;
 use App\Models\Tenant;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -10,7 +11,8 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Hinweis an den Verein: Abbuchung fehlgeschlagen bzw. Abo deshalb beendet.
+ * Hinweis an den Verein: Abbuchung fehlgeschlagen, Abo deshalb beendet oder Abo
+ * vor dem Ende der Laufzeit beendet.
  */
 class TenantPaymentMail extends Mailable
 {
@@ -20,9 +22,12 @@ class TenantPaymentMail extends Mailable
 
     public const ENDED = 'ended';
 
+    public const ENDED_EARLY = 'ended-early';
+
     public function __construct(
         public Tenant $tenant,
         public string $reason,
+        public ?Plan $endedPlan = null,
     ) {}
 
     public function envelope(): Envelope

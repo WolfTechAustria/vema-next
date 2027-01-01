@@ -2,6 +2,7 @@
 
 use App\Enums\BillingInterval;
 use App\Enums\Plan;
+use App\Enums\TenantStatus;
 use App\Http\Controllers\Auth\SupportLoginController;
 use App\Livewire\Admin\Settings\Billing;
 use App\Mail\Central\BillingPaymentMail;
@@ -11,6 +12,7 @@ use App\Mail\Central\TenantReminderMail;
 use App\Models\BillingPayment;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Billing\PlanBilling;
 use App\Services\Billing\StripeGateway;
 use App\Services\DemoMode;
 use App\Services\TenantDeleter;
@@ -141,6 +143,16 @@ function subscriptionChanged(array $subscription): void
     stripeWebhook('customer.subscription.updated', ['id' => $subscription['id']])->assertNoContent();
 }
 
+/**
+ * Das Abo endet in diesem Augenblick, etwa durch den Betreiber in Stripe.
+ */
+function endSubscriptionNow(): void
+{
+    test()->stripe->shouldReceive('subscription')->with('sub_a')->andReturn(stripeSubscription(status: 'canceled', overrides: ['ended_at' => now()->getTimestamp()]))->byDefault();
+
+    stripeWebhook('customer.subscription.deleted', ['id' => 'sub_a'])->assertNoContent();
+}
+
 function failPayment(): void
 {
     test()->stripe->shouldReceive('subscription')->with('sub_a')->andReturn(stripeSubscription(status: 'past_due'))->byDefault();
@@ -254,11 +266,69 @@ describe('plan', function () {
         expect($this->club->fresh()->plan)->toBe(Plan::Verein)
             ->and($this->club->liveSubscription()->ends_at->isSameDay(now()->addYear()))->toBeTrue();
 
+        $this->travel(1)->years();
         $this->stripe->shouldReceive('subscription')->andReturn(stripeSubscription(status: 'canceled', overrides: ['ended_at' => now()->getTimestamp()]));
         stripeWebhook('customer.subscription.deleted', ['id' => 'sub_a']);
 
-        expect($this->club->fresh()->plan)->toBe(Plan::Starter);
+        expect($this->club->fresh()->plan)->toBe(Plan::Starter)
+            ->and(platformNotifications())->not->toContain('Paket sofort beendet');
         Mail::assertNotSent(TenantPaymentMail::class);
+    });
+
+    it('tells the club and the platform when a subscription ends before its term', function (array $before) {
+        subscriptionChanged(stripeSubscription(overrides: $before));
+        endSubscriptionNow();
+        stripeWebhook('customer.subscription.deleted', ['id' => 'sub_a']);
+
+        expect($this->club->fresh()->plan)->toBe(Plan::Starter)
+            ->and(array_count_values(platformNotifications())['Paket sofort beendet'])->toBe(1);
+        Mail::assertSent(TenantPaymentMail::class, 1);
+        Mail::assertSent(TenantPaymentMail::class, function (TenantPaymentMail $mail) {
+            $mail->assertHasTo('kassier@verein-a.test');
+            $mail->assertSeeInHtml('mit sofortiger Wirkung beendet');
+            $mail->assertSeeInHtml('<strong>Verein</strong>', false);
+            $mail->assertSeeInHtml('Ihr arbeitet jetzt im kostenlosen Paket');
+            $mail->assertDontSeeInHtml('Abbuchung nicht möglich');
+
+            return true;
+        });
+    })->with([
+        'running' => [[]],
+        'already canceled for the end of the term' => [['cancel_at_period_end' => true]],
+    ]);
+
+    it('mentions a trial that is still running when a subscription ends early', function () {
+        $this->club->update(['trial_ends_at' => now()->addDays(20)]);
+        subscriptionChanged(stripeSubscription(status: 'trialing', overrides: ['trial_end' => now()->addDays(20)->getTimestamp()]));
+        endSubscriptionNow();
+
+        Mail::assertSent(TenantPaymentMail::class, function (TenantPaymentMail $mail) {
+            $mail->assertSeeInHtml('30.01.2027');
+            $mail->assertDontSeeInHtml('Ihr arbeitet jetzt');
+
+            return true;
+        });
+    });
+
+    it('sends no early end mails while the platform deletes a club', function () {
+        subscriptionChanged(stripeSubscription());
+        $this->stripe->shouldReceive('liveSubscriptions')->with('cus_a')->andReturn([stripeSubscription()]);
+        $this->stripe->shouldReceive('cancelSubscription')->once()->with('sub_a')->andReturn(stripeSubscription(status: 'canceled'));
+
+        app(PlanBilling::class)->cancelAll($this->club->fresh());
+        endSubscriptionNow();
+
+        Mail::assertNotSent(TenantPaymentMail::class);
+        expect(platformNotifications())->toBe(['Paket gebucht']);
+    });
+
+    it('sends no early end mail to a club that is being deleted', function () {
+        subscriptionChanged(stripeSubscription());
+        $this->club->update(['status' => TenantStatus::Deleting]);
+        endSubscriptionNow();
+
+        Mail::assertNotSent(TenantPaymentMail::class);
+        expect(platformNotifications())->toContain('Paket sofort beendet');
     });
 
     it('leaves a manually assigned plan alone when an old subscription is reported again', function () {

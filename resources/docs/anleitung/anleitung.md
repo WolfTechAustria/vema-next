@@ -1454,6 +1454,8 @@ Das Paket ist kurz danach freigeschaltet, auch bei Lastschrift, obwohl die Abbuc
 - Ein **kleineres Paket** gilt ab dem Ende der bezahlten Laufzeit.
 - Eine **Kündigung** gilt ab dem Ende der bezahlten Laufzeit. Danach geht es im kostenlosen Paket Starter weiter, alle Daten bleiben erhalten.
 
+Endet ein Paket ausnahmsweise schon vor dem Ende der Laufzeit, etwa nach einem Widerruf, informieren wir die Kontaktadresse des Vereins per E-Mail.
+
 **Jahrespakete** verlängern sich um ein weiteres Jahr, wenn Sie nicht kündigen. 30 Tage vorher erinnern wir die Kontaktadresse des Vereins per E-Mail daran.
 
 **Vertrag widerrufen:** Verbraucher können ein online gebuchtes Paket binnen 14 Tagen ohne Angabe von Gründen widerrufen. Der Link **Vertrag widerrufen** steht unten auf der Seite „Paket & Bezahlung“ und auf den Seiten von app.vemat.at; eine Anmeldung ist dafür nicht nötig. Prüfen Sie Ihre Angaben und klicken Sie **Widerruf bestätigen**. Den Eingang bestätigen wir sofort per E-Mail.
