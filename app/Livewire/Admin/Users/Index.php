@@ -149,15 +149,7 @@ class Index extends Component
 
         $mail = new StaffPasswordResetMail($user, $token, isNewAccount: true);
 
-        $rawMessage = null;
-
-        $mail->withSymfonyMessage(
-            function ($message) use (&$rawMessage) {
-                $rawMessage = $message->toString();
-            }
-        );
-
-        Mail::to($user->email)->send($mail);
+        $rawMessage = Mail::to($user->email)->send($mail)?->getSymfonySentMessage()->toString();
 
         if ($rawMessage) {
             try {
@@ -404,15 +396,7 @@ class Index extends Component
 
         $mail = new StaffPasswordResetMail($user, $token, isNewAccount: false);
 
-        $rawMessage = null;
-
-        $mail->withSymfonyMessage(
-            function ($message) use (&$rawMessage) {
-                $rawMessage = $message->toString();
-            }
-        );
-
-        Mail::to($user->email)->send($mail);
+        $rawMessage = Mail::to($user->email)->send($mail)?->getSymfonySentMessage()->toString();
 
         if ($rawMessage) {
             try {

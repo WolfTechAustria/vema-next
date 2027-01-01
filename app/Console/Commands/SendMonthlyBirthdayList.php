@@ -54,15 +54,7 @@ class SendMonthlyBirthdayList extends Command
             pdfFileName: $pdfFileName
         );
 
-        $rawMessage = null;
-
-        $mail->withSymfonyMessage(
-            function ($message) use (&$rawMessage) {
-                $rawMessage = $message->toString();
-            }
-        );
-
-        Mail::bcc($recipients->all())->send($mail);
+        $rawMessage = Mail::bcc($recipients->all())->send($mail)?->getSymfonySentMessage()->toString();
 
         if ($rawMessage) {
             try {

@@ -685,13 +685,9 @@ class DutySwaps
      */
     private function send(string|array $to, Mailable $mail): void
     {
-        $rawMessage = null;
-        $mail->withSymfonyMessage(function ($message) use (&$rawMessage) {
-            $rawMessage = $message->toString();
-        });
 
         try {
-            Mail::to($to)->send($mail);
+            $rawMessage = Mail::to($to)->send($mail)?->getSymfonySentMessage()->toString();
         } catch (Throwable $exception) {
             Log::warning('E-Mail zum Diensttausch konnte nicht versendet werden.', [
                 'mail' => $mail::class,

@@ -274,14 +274,9 @@ class MailPostImporter
     private function confirm(Post $post, IncomingMail $mail): void
     {
         $confirmation = new MailPostReceivedMail($post->fresh(['images', 'attachments']));
-        $rawMessage = null;
-
-        $confirmation->withSymfonyMessage(function ($message) use (&$rawMessage) {
-            $rawMessage = $message->toString();
-        });
 
         try {
-            Mail::to($mail->fromAddress, $mail->fromName)->send($confirmation);
+            $rawMessage = Mail::to($mail->fromAddress, $mail->fromName)->send($confirmation)?->getSymfonySentMessage()->toString();
         } catch (Throwable $exception) {
             Log::warning('Bestätigung für einen Beitrag per E-Mail konnte nicht gesendet werden.', [
                 'postID' => $post->postID,

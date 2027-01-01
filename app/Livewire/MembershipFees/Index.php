@@ -31,9 +31,18 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
+use Throwable;
 
 class Index extends Component
 {
+    /**
+     * So lange verschickt ein Aufruf höchstens, danach geht es mit dem nächsten
+     * Klick weiter – sonst bricht der Webserver die Anfrage ab.
+     */
+    private const DISPATCH_SECONDS = 40;
+
     public const TABS = [
         'beitraege' => 'Beiträge',
         'versand' => 'Versand & Erinnerungen',
@@ -541,31 +550,105 @@ class Index extends Component
             ->where('active', true)
             ->firstOrFail();
 
-        $sent = 0;
         $sentEntries = collect();
+        $failures = [];
+        $remaining = 0;
+        $stopAt = now()->addSeconds(self::DISPATCH_SECONDS);
 
-        foreach ($entries as $entry) {
+        foreach ($entries as $index => $entry) {
             if (MembershipFeeYearStatus::hasPrescription($entry)) {
-                $this->logDispatch('fee.prescriptions_sent', $sentEntries);
-
                 $this->resendEntryID = $entry->entryID;
                 $this->showResendDialog = true;
 
-                return;
+                break;
             }
 
-            $this->sendSinglePrescription($entry->entryID);
+            if (now()->gte($stopAt)) {
+                $remaining = $entries->count() - $index;
 
-            $sent++;
+                break;
+            }
+
+            $failure = $this->trySendPrescription($entry);
+
+            if ($failure !== null) {
+                $failures[] = $failure;
+
+                continue;
+            }
+
             $sentEntries->push($entry);
         }
 
         $this->logDispatch('fee.prescriptions_sent', $sentEntries);
+        $this->deselect($sentEntries);
 
-        session()->flash(
-            'success',
-            $sent.' Beitragsvorschreibung(en) wurden per E-Mail versendet.'
-        );
+        if ($sentEntries->isNotEmpty()) {
+            session()->flash(
+                'success',
+                $sentEntries->count().' Beitragsvorschreibung(en) wurden per E-Mail versendet.'
+            );
+        }
+
+        $this->flashDispatchProblems($failures, $remaining);
+    }
+
+    /**
+     * Verschickt eine Vorschreibung oder Erinnerung. Scheitert sie, wird das
+     * protokolliert und der Grund samt Mitglied zurückgegeben, damit eine
+     * abgelehnte Adresse den übrigen Versand nicht aufhält.
+     */
+    private function trySendPrescription(
+        MembershipFeeEntry $entry,
+        string $type = 'prescription',
+        ?int $reminderLevel = null
+    ): ?string {
+        try {
+            $this->sendSinglePrescription($entry->entryID, $type, $reminderLevel);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            $addressRejected = $exception instanceof RfcComplianceException
+                || ($exception instanceof UnexpectedResponseException && $exception->getCode() >= 550 && $exception->getCode() <= 553);
+
+            return ($entry->member->full_name ?? 'Unbekannt')
+                .($addressRejected ? ' (E-Mail-Adresse abgelehnt)' : ' (Versand fehlgeschlagen)');
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, string>  $failures
+     */
+    private function flashDispatchProblems(array $failures, int $remaining = 0): void
+    {
+        $messages = [];
+
+        if ($failures !== []) {
+            $messages[] = 'Nicht versendet an: '.implode(', ', $failures)
+                .'. Diese Beiträge bleiben offen. Bitte die E-Mail-Adresse prüfen oder den Brief per Post schicken.';
+        }
+
+        if ($remaining > 0) {
+            $messages[] = 'Noch '.$remaining.' offen: Große Mengen gehen in mehreren Durchgängen hinaus. Bitte den Versand noch einmal starten, niemand bekommt die E-Mail doppelt.';
+        }
+
+        if ($messages !== []) {
+            session()->flash('warning', implode(' ', $messages));
+        }
+    }
+
+    /**
+     * Nimmt Versendetes aus der Auswahl, damit ein zweiter Durchgang nur den Rest umfasst.
+     *
+     * @param  Collection<int, MembershipFeeEntry>  $entries
+     */
+    private function deselect(Collection $entries): void
+    {
+        $sentIds = $entries->pluck('entryID')->map(fn ($id) => (string) $id)->all();
+
+        $this->selectedEntries = array_values(array_diff(array_map(strval(...), $this->selectedEntries), $sentIds));
     }
 
     public function sendSelectedReminders(): void
@@ -594,11 +677,23 @@ class Index extends Component
 
         app(MailQuota::class)->ensureAvailable($entries->count());
 
-        $sent = 0;
+        Template::query()
+            ->where('key', 'membership_fee_reminder')
+            ->where('active', true)
+            ->firstOrFail();
+
         $skipped = 0;
         $sentEntries = collect();
+        $failures = [];
+        $remaining = 0;
+        $stopAt = now()->addSeconds(self::DISPATCH_SECONDS);
 
-        foreach ($entries as $entry) {
+        foreach ($entries as $index => $entry) {
+            if (now()->gte($stopAt)) {
+                $remaining = $entries->count() - $index;
+
+                break;
+            }
 
             $hasPrescription = $entry->prescriptions
                 ->where('type', 'prescription')
@@ -623,21 +718,24 @@ class Index extends Component
 
             $nextReminderLevel = ($lastReminderLevel ?? 0) + 1;
 
-            $this->sendSinglePrescription(
-                $entry->entryID,
-                'reminder',
-                $nextReminderLevel
-            );
+            $failure = $this->trySendPrescription($entry, 'reminder', $nextReminderLevel);
 
-            $sent++;
+            if ($failure !== null) {
+                $failures[] = $failure;
+
+                continue;
+            }
+
             $sentEntries->push($entry);
         }
 
         $this->logDispatch('fee.reminders_sent', $sentEntries);
+        $this->deselect($sentEntries);
+        $this->flashDispatchProblems($failures, $remaining);
 
         session()->flash(
             'success',
-            $sent.' Erinnerung(en) wurden versendet.'
+            $sentEntries->count().' Erinnerung(en) wurden versendet.'
             .($skipped > 0
                 ? ' '.$skipped.' Beitrag/Beiträge wurden übersprungen, da noch keine Vorschreibung versendet wurde.'
                 : '')
@@ -755,9 +853,16 @@ class Index extends Component
             return;
         }
 
-        $this->sendSinglePrescription($entryID);
+        $entry = MembershipFeeEntry::query()->findOrFail($entryID);
+        $failure = $this->trySendPrescription($entry);
 
-        $this->logDispatch('fee.prescriptions_sent', MembershipFeeEntry::query()->whereKey($entryID)->get());
+        if ($failure !== null) {
+            $this->flashDispatchProblems([$failure]);
+
+            return;
+        }
+
+        $this->logDispatch('fee.prescriptions_sent', collect([$entry]));
     }
 
     private function sendSinglePrescription(
@@ -867,34 +972,15 @@ class Index extends Component
             subjectLine: $renderer->membershipFeeSubject($template, $entry, $reminderLevel),
         );
 
-        $rawMessage = null;
+        try {
+            $rawMessage = Mail::to($email)->send($mail)?->getSymfonySentMessage()->toString();
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($storagePath);
 
-        $mail->withSymfonyMessage(
-            function ($message) use (&$rawMessage) {
-                $rawMessage = $message->toString();
-            }
-        );
-
-        Mail::to($email)->send($mail);
-
-        if ($rawMessage) {
-            try {
-                app(ImapSentMailService::class)->append(
-                    $rawMessage
-                );
-            } catch (\Throwable $imapException) {
-
-                \Log::warning(
-                    'Beitragsvorschreibung/Erinnerung wurde versendet, konnte aber nicht im IMAP-Gesendet-Ordner gespeichert werden.',
-                    [
-                        'entryID' => $entry->entryID,
-                        'memberID' => $member->memberID,
-                        'error' => $imapException->getMessage(),
-                    ]
-                );
-            }
+            throw $exception;
         }
 
+        // Sofort festhalten: Bricht danach etwas ab, darf niemand die Mail doppelt bekommen.
         MembershipFeePrescription::create([
             'entryID' => $entry->entryID,
             'memberID' => $member->memberID,
@@ -909,6 +995,24 @@ class Index extends Component
             'sent_to' => $email,
             'sent_at' => now(),
         ]);
+
+        if ($rawMessage) {
+            try {
+                app(ImapSentMailService::class)->append(
+                    $rawMessage
+                );
+            } catch (Throwable $imapException) {
+
+                \Log::warning(
+                    'Beitragsvorschreibung/Erinnerung wurde versendet, konnte aber nicht im IMAP-Gesendet-Ordner gespeichert werden.',
+                    [
+                        'entryID' => $entry->entryID,
+                        'memberID' => $member->memberID,
+                        'error' => $imapException->getMessage(),
+                    ]
+                );
+            }
+        }
     }
 
     public function resendAsPrescription(): void
@@ -917,16 +1021,19 @@ class Index extends Component
             return;
         }
 
-        $this->sendSinglePrescription(
-            $this->resendEntryID,
-            'prescription',
-            null
-        );
-
-        $this->logDispatch('fee.prescriptions_sent', MembershipFeeEntry::query()->whereKey($this->resendEntryID)->get());
+        $entry = MembershipFeeEntry::query()->findOrFail($this->resendEntryID);
+        $failure = $this->trySendPrescription($entry);
 
         $this->showResendDialog = false;
         $this->resendEntryID = null;
+
+        if ($failure !== null) {
+            $this->flashDispatchProblems([$failure]);
+
+            return;
+        }
+
+        $this->logDispatch('fee.prescriptions_sent', collect([$entry]));
 
         session()->flash(
             'success',
@@ -947,16 +1054,19 @@ class Index extends Component
 
         $nextLevel = ($nextLevel ?? 0) + 1;
 
-        $this->sendSinglePrescription(
-            $this->resendEntryID,
-            'reminder',
-            $nextLevel
-        );
-
-        $this->logDispatch('fee.reminders_sent', MembershipFeeEntry::query()->whereKey($this->resendEntryID)->get());
+        $entry = MembershipFeeEntry::query()->findOrFail($this->resendEntryID);
+        $failure = $this->trySendPrescription($entry, 'reminder', $nextLevel);
 
         $this->showResendDialog = false;
         $this->resendEntryID = null;
+
+        if ($failure !== null) {
+            $this->flashDispatchProblems([$failure]);
+
+            return;
+        }
+
+        $this->logDispatch('fee.reminders_sent', collect([$entry]));
 
         session()->flash(
             'success',

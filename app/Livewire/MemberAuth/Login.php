@@ -180,15 +180,7 @@ class Login extends Component
             code: $code,
         );
 
-        $rawMessage = null;
-
-        $mail->withSymfonyMessage(
-            function ($message) use (&$rawMessage) {
-                $rawMessage = $message->toString();
-            }
-        );
-
-        Mail::to($this->email)->send($mail);
+        $rawMessage = Mail::to($this->email)->send($mail)?->getSymfonySentMessage()->toString();
 
         if ($rawMessage) {
             try {
