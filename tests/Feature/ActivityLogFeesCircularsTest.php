@@ -299,7 +299,7 @@ describe('circulars', function () {
             circularEmailRecipient($circular, $email);
         }
 
-        $this->post(route('circulars.send-emails', $circular))->assertRedirect();
+        Livewire::test(CircularsIndex::class)->call('sendEmails', $circular->circularID);
 
         expect(ActivityLog::query()->where('action', 'circular.emails_sent')->sole()->description)
             ->toBe('Rundschreiben „Einladung JHV“ wurde an 2 Empfänger per E-Mail versendet.');

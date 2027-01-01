@@ -748,7 +748,7 @@ Beides finden Sie im Reiter **Einstellungen**:
 
 Wer schon eine Vorschreibung hat, wird dabei automatisch übersprungen.
 
-Während des Versands zeigt ein Fenster den **Fortschritt**, z. B. „45 von 79 erledigt“. Lassen Sie die Seite offen, bis er fertig ist. Mit **Anhalten** unterbrechen Sie den Versand. Wurde er unterbrochen oder die Seite geschlossen, klicken Sie einfach erneut auf **Per E-Mail senden**: VEMA macht beim Rest weiter, niemand bekommt die E-Mail doppelt.
+Während des Versands zeigt ein Fenster den **Fortschritt**, z. B. „45 von 79 E-Mails erledigt“. Lassen Sie die Seite offen, bis er fertig ist. Mit **Anhalten** unterbrechen Sie den Versand. Wurde er unterbrochen oder die Seite geschlossen, klicken Sie einfach erneut auf **Per E-Mail senden**: VEMA macht beim Rest weiter, niemand bekommt die E-Mail doppelt.
 
 Kann eine E-Mail nicht zugestellt werden, etwa weil die Adresse abgelehnt wird, verschickt VEMA die übrigen trotzdem. Am Ende nennt ein Hinweis die betroffenen Mitglieder. Ihre Beiträge bleiben offen: Bessern Sie die Adresse aus oder schicken Sie den Brief per Post: im Reiter **Beiträge** die Mitglieder ankreuzen und **Vorschreibung ▾ → Als PDF für Post** wählen.
 
@@ -878,9 +878,13 @@ Die Übersicht zeigt alle Rundschreiben mit Status (*Entwurf* / *Teilversendet* 
 
 **Versenden** (Knöpfe in der Spalte *Aktionen*):
 
-- **E-Mail versenden** – verschickt an alle noch offenen E-Mail-Empfänger.
+- **E-Mail versenden** – verschickt an alle noch offenen E-Mail-Empfänger. Ein Fenster zeigt den Fortschritt.
 - **Post-PDF** – ein Sammel-PDF aller Briefe auf Vereinsbriefpapier zum Ausdrucken.
 - **Post erledigt** – markiert alle Post-Empfänger als versendet, nachdem die Briefe abgeschickt wurden.
+
+**Fortschritt:** Während des Versands sehen Sie laufend, wie viele E-Mails erledigt sind, z. B. „45 von 79 E-Mails erledigt“. Lassen Sie die Seite offen, bis er fertig ist. Mit **Anhalten** unterbrechen Sie den Versand. Wurde er unterbrochen oder die Seite geschlossen, klicken Sie einfach erneut auf **E-Mail versenden**: VEMA macht beim Rest weiter, niemand bekommt die E-Mail doppelt.
+
+**Nicht zustellbare Adressen:** Lehnt der Mailserver eine Adresse sofort ab, gehen die übrigen E-Mails trotzdem hinaus. Am Ende nennt VEMA die nicht erreichten Empfänger; sie bleiben offen.
 
 **Nach dem Versand:**
 

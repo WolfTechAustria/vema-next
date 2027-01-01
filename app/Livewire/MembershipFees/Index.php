@@ -5,6 +5,7 @@ namespace App\Livewire\MembershipFees;
 use App\Enums\Feature;
 use App\Exceptions\MailQuotaExceededException;
 use App\Exports\MembershipFeesExport;
+use App\Livewire\Concerns\DescribesMailFailures;
 use App\Mail\MembershipFeePrescriptionMail;
 use App\Models\Member;
 use App\Models\MembershipFeeEntry;
@@ -34,12 +35,12 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
-use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Throwable;
 
 class Index extends Component
 {
+    use DescribesMailFailures;
+
     /**
      * So lange verschickt ein Aufruf beim Sammelversand, dann meldet er den
      * Fortschritt und die Seite ruft den nächsten Abschnitt ab.
@@ -742,11 +743,7 @@ class Index extends Component
         } catch (Throwable $exception) {
             report($exception);
 
-            $addressRejected = $exception instanceof RfcComplianceException
-                || ($exception instanceof UnexpectedResponseException && $exception->getCode() >= 550 && $exception->getCode() <= 553);
-
-            return ($entry->member->full_name ?? 'Unbekannt')
-                .($addressRejected ? ' (E-Mail-Adresse abgelehnt)' : ' (Versand fehlgeschlagen)');
+            return ($entry->member->full_name ?? 'Unbekannt').$this->mailFailureReason($exception);
         }
 
         return null;

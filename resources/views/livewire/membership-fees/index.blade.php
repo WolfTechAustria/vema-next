@@ -178,7 +178,7 @@
     @endif
 
     @if($bulkSend)
-        @include('livewire.membership-fees.partials.bulk-send')
+        @include('partials.bulk-send', ['heading' => ($bulkSend['type'] === 'reminder' ? 'Erinnerungen' : 'Vorschreibungen').' werden versendet'])
     @endif
 
     @if($showReminderConfirmDialog)

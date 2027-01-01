@@ -17,9 +17,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 /*
@@ -324,4 +330,34 @@ function createTenantWithDatabase(string $slug, string $clubName, array $attribu
     });
 
     return $tenant;
+}
+
+/**
+ * Mailserver, der eine Adresse ablehnt und je Mail einige Sekunden braucht.
+ */
+function rejectingMailServer(string $rejected = '', int $secondsPerMail = 0): void
+{
+    Mail::extend('rejecting', fn () => new class($rejected, $secondsPerMail) implements TransportInterface
+    {
+        public function __construct(private string $rejected, private int $secondsPerMail) {}
+
+        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+        {
+            test()->travel($this->secondsPerMail)->seconds();
+            $envelope ??= Envelope::create($message);
+
+            if ($envelope->getRecipients()[0]->getAddress() === $this->rejected) {
+                throw new UnexpectedResponseException('Recipient address rejected', 550);
+            }
+
+            return new SentMessage($message, $envelope);
+        }
+
+        public function __toString(): string
+        {
+            return 'rejecting';
+        }
+    });
+
+    config(['mail.default' => 'rejecting', 'mail.mailers.rejecting' => ['transport' => 'rejecting']]);
 }

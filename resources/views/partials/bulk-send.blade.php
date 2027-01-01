@@ -1,4 +1,8 @@
-{{-- Laufender Sammelversand: Die Seite ruft Abschnitt für Abschnitt ab, bis alles versendet ist. --}}
+{{--
+    Laufender Sammelversand: Die Seite ruft Abschnitt für Abschnitt ab, bis alles versendet ist.
+    Erwartet $heading sowie $bulkSend mit queue, total und failures; die Komponente
+    braucht dazu continueBulkSend() und stopBulkSend().
+--}}
 @php
     $done = $bulkSend['total'] - count($bulkSend['queue']);
     $percent = (int) round($done / max(1, $bulkSend['total']) * 100);
@@ -38,10 +42,10 @@
 >
     <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
         <h3 id="bulk-send-title" class="text-lg font-semibold text-slate-900">
-            {{ $bulkSend['type'] === 'reminder' ? 'Erinnerungen' : 'Vorschreibungen' }} werden versendet
+            {{ $heading }}
         </h3>
 
-        <p class="mt-3 text-sm font-medium text-slate-700" aria-live="polite">{{ $done }} von {{ $bulkSend['total'] }} erledigt</p>
+        <p class="mt-3 text-sm font-medium text-slate-700" aria-live="polite">{{ $done }} von {{ $bulkSend['total'] }} E-Mails erledigt</p>
 
         <div class="mt-2 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
             <div class="h-full rounded-full bg-green-600 transition-all duration-500" style="width: {{ $percent }}%"></div>
