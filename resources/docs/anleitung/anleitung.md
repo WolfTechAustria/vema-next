@@ -172,6 +172,8 @@ Module zu Bereichen, die Sie nicht öffnen dürfen, erscheinen nie – auch nich
 
 > Der Mitgliederstand wird aus den Ein- und Austritten der Mitglieder berechnet (Kapitel 5.4). Er stimmt deshalb nur so weit, wie Eintritts- und Austrittsdaten gepflegt sind.
 
+**Hinweise für Administratoren:** Funktioniert etwas nicht, das Sie selbst beheben können, steht oben am Dashboard ein gelber Hinweis mit Link zur passenden Einstellung, z. B. wenn die Empfängergruppe der Geburtstagsliste leer ist oder Ihr Mailserver die Zugangsdaten ablehnt. Er verschwindet, sobald es wieder funktioniert.
+
 ### 4.2 Dashboard anpassen
 
 1. Oben rechts auf **Dashboard anpassen** klicken.

@@ -2,7 +2,9 @@
 
 namespace App\Mail\Transports;
 
+use App\Enums\ClubProblemHint;
 use App\Services\ClubMailSender;
+use App\Services\ClubProblems;
 use Closure;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mailer\Envelope;
@@ -32,7 +34,10 @@ class ClubTransport implements TransportInterface
     public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
     {
         try {
-            return $this->club->send($message, $envelope);
+            $sent = $this->club->send($message, $envelope);
+            app(ClubProblems::class)->resolve(ClubProblemHint::MailAccount);
+
+            return $sent;
         } catch (TransportExceptionInterface $exception) {
             $from = $this->sender->fallbackFrom();
 

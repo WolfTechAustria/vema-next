@@ -16,12 +16,14 @@ use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\ServeHomepageHost;
 use App\Http\Middleware\TrackTenantActivity;
 use App\Http\Middleware\UseDemoDatabase;
+use App\Services\ProblemRecorder;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -97,6 +99,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (MailQuotaExceededException $exception, Request $request) => $request->expectsJson()
             ? null
             : back()->with('error', $exception->getMessage()));
+
+        // Fehlerseiten für den Plattform-Admin festhalten.
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if ($response->getStatusCode() === 500) {
+                app(ProblemRecorder::class)->errorPage($exception, $request);
+            }
+
+            return $response;
+        });
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

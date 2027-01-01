@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\PlatformProblem;
 use App\Models\PlatformUpdate;
 use App\Models\TenantActivity;
 use Illuminate\Foundation\Inspiring;
@@ -69,6 +70,15 @@ if (config('tenancy.mode') === 'multi') {
         ->everyMinute()
         ->when(fn () => PlatformUpdate::hasDue())
         ->evenInMaintenanceMode();
+
+    // Neue Fehlerseiten sofort an den Betreiber melden
+    Schedule::command('platform-problems:notify')
+        ->everyMinute()
+        ->when(fn () => PlatformProblem::query()->dueForNotification()->exists());
+
+    Schedule::call(fn () => PlatformProblem::query()->where('last_seen_at', '<', now()->subDays(PlatformProblem::KEEP_DAYS))->delete())
+        ->name('platform-problems:prune')
+        ->dailyAt('04:35');
 
     // „Gerade aktiv“ braucht nur die letzten Minuten
     Schedule::call(fn () => TenantActivity::query()->where('last_seen_at', '<', now()->subDay())->delete())

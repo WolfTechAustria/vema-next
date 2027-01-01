@@ -20,6 +20,7 @@ use App\Models\MembershipFeeYear;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\ClubProblems;
 use App\Services\DashboardLayout;
 use App\Services\MemberHistory;
 use App\Services\PlatformNewsFeed;
@@ -132,6 +133,7 @@ class Index extends Component
             'federationInvitations' => $user->hasRole('admin')
                 ? app(TenantManager::class)->current()?->federationMemberships()->invited()->with('federation')->get()
                 : null,
+            'clubProblems' => $user->hasRole('admin') ? app(ClubProblems::class)->hints() : [],
         ])->layout('layouts.app', [
             'title' => 'Dashboard | VEMA',
             'heading' => 'Dashboard',
