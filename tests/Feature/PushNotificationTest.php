@@ -11,6 +11,7 @@ use App\Models\MemberApplication;
 use App\Models\MemberEmail;
 use App\Models\User;
 use App\Notifications\PushMessage;
+use App\Services\DemoMode;
 use App\Services\DutySwaps;
 use App\Services\MemberApplications;
 use App\Services\PushNotifier;
@@ -115,6 +116,24 @@ describe('sending', function () {
         app(PushNotifier::class)->toMembers($anna, PushCategory::Duties, 'Test', 'Test', '/');
 
         Notification::assertNothingSent();
+    });
+
+    it('sends nothing to members and admins in test mode', function () {
+        [$anna, $annaAccount] = pushMember('Anna', 'Huber');
+        $admin = User::factory()->admin()->create();
+        subscribeDevice($admin);
+        session([DemoMode::SESSION_KEY => true]);
+
+        app(PushNotifier::class)->toMembers($anna, PushCategory::Events, 'Neuer Termin', 'Test', '/');
+        app(PushNotifier::class)->toAdmins(PushCategory::Administration, 'Neue Anmeldung', 'Test', '/');
+
+        Notification::assertNothingSent();
+
+        session()->forget(DemoMode::SESSION_KEY);
+        app(PushNotifier::class)->toMembers($anna, PushCategory::Events, 'Neuer Termin', 'Test', '/');
+        app(PushNotifier::class)->toAdmins(PushCategory::Administration, 'Neue Anmeldung', 'Test', '/');
+
+        Notification::assertSentTo([$annaAccount, $admin], PushMessage::class);
     });
 
     it('builds a web push message with the target url', function () {

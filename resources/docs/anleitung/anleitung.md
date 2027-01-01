@@ -1176,7 +1176,7 @@ Im Testmodus können Funktionäre VEMA gefahrlos ausprobieren, z. B. zum Einschu
 
 - Der Admin aktiviert in den Einstellungen **Testmodus für Benutzer verfügbar** und wählt, ob die Testdaten **jede Nacht automatisch** oder **nur manuell** auf den Live-Stand zurückgesetzt werden. **Jetzt auf Live-Stand zurücksetzen** kopiert die aktuellen Daten sofort in die Testumgebung.
 - Funktionäre starten ihn über **Testmodus starten** in der Seitenleiste. Oben erscheint dann ein Banner „TESTMODUS – Änderungen betreffen nicht die Live-Daten“.
-- Im Testmodus wird mit einer **Kopie** der Daten gearbeitet. **Alle E-Mails gehen ausschließlich an den Tester selbst** – Mitglieder bekommen nichts.
+- Im Testmodus wird mit einer **Kopie** der Daten gearbeitet. **Alle E-Mails gehen ausschließlich an den Tester selbst** – Mitglieder bekommen nichts, auch keine Push-Benachrichtigungen.
 - Mit **Testmodus verlassen** kehren Sie zu den echten Daten zurück.
 - Nach einem VEMA-Update bringt sich die Testumgebung beim ersten Aufruf selbst auf den neuen Stand (neue Bereiche wie die Homepage stehen dann auch im Testmodus zur Verfügung); vorhandene Testdaten bleiben dabei erhalten. Klappt das ausnahmsweise nicht, verlässt VEMA den Testmodus mit einem Hinweis – dann die Testdaten einmal **auf den Live-Stand zurücksetzen**.
 

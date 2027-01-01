@@ -18,9 +18,13 @@ use Throwable;
  * Verschickt Push-Benachrichtigungen an Mitglieder (über deren
  * Mitglieder-Accounts) und Funktionäre. Fehler beim Versand werden nur
  * protokolliert – eine Push-Nachricht darf nie eine Aktion scheitern lassen.
+ * Im Testmodus wird nichts verschickt: Die Test-Datenbank enthält die echten
+ * Geräte der Mitglieder.
  */
 class PushNotifier
 {
+    public function __construct(private DemoMode $demoMode) {}
+
     public function isConfigured(): bool
     {
         return filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key'));
@@ -98,7 +102,7 @@ class PushNotifier
     {
         $notifiables = collect($notifiables);
 
-        if ($notifiables->isEmpty()) {
+        if ($this->demoMode->isActive() || $notifiables->isEmpty()) {
             return;
         }
 
