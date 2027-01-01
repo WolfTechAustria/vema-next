@@ -750,9 +750,11 @@ Wer schon eine Vorschreibung hat, wird dabei automatisch übersprungen.
 
 Während des Versands zeigt ein Fenster den **Fortschritt**, z. B. „45 von 79 erledigt“. Lassen Sie die Seite offen, bis er fertig ist. Mit **Anhalten** unterbrechen Sie den Versand. Wurde er unterbrochen oder die Seite geschlossen, klicken Sie einfach erneut auf **Per E-Mail senden**: VEMA macht beim Rest weiter, niemand bekommt die E-Mail doppelt.
 
-Kann eine E-Mail nicht zugestellt werden, etwa weil die Adresse abgelehnt wird, verschickt VEMA die übrigen trotzdem. Am Ende nennt ein Hinweis die betroffenen Mitglieder. Ihre Beiträge bleiben offen: Bessern Sie die Adresse aus oder schicken Sie den Brief per Post.
+Kann eine E-Mail nicht zugestellt werden, etwa weil die Adresse abgelehnt wird, verschickt VEMA die übrigen trotzdem. Am Ende nennt ein Hinweis die betroffenen Mitglieder. Ihre Beiträge bleiben offen: Bessern Sie die Adresse aus oder schicken Sie den Brief per Post: im Reiter **Beiträge** die Mitglieder ankreuzen und **Vorschreibung ▾ → Als PDF für Post** wählen.
 
-**Für einzelne Mitglieder – Reiter „Beiträge“:** Häkchen setzen. Oben erscheint eine dunkle Leiste mit **Vorschreibung ▾** (*Per E-Mail senden* oder *Als PDF*), **Erinnerung ▾**, **✓ Als bezahlt** und **Auswahl aufheben**.
+**Für einzelne Mitglieder – Reiter „Beiträge“:** Häkchen setzen. Oben erscheint eine dunkle Leiste mit **Vorschreibung ▾** (*Per E-Mail senden*, *Als PDF für Post* oder *Als PDF ansehen*), **Erinnerung ▾**, **✓ Als bezahlt** und **Auswahl aufheben**.
+
+*Als PDF für Post* erstellt Briefe auch für Mitglieder mit E-Mail-Adresse. Die Vorschreibungen offener Beiträge gelten damit als per Post versendet. *Als PDF ansehen* ändert den Versandstand nicht.
 
 > **Hinweis:** Hat ein ausgewähltes Mitglied bereits eine Vorschreibung erhalten, hält der Versand dort an und fragt nach: **Trotzdem erneut senden**, **Als Erinnerung senden** oder **Abbrechen**. Die danach folgenden Mitglieder werden in diesem Durchgang noch nicht versendet – starten Sie den Versand anschließend erneut.
 

@@ -90,7 +90,8 @@
                     <button type="button" @click="open = !open" class="rounded-lg bg-white/10 px-3 py-1.5 font-medium hover:bg-white/20">Vorschreibung ▾</button>
                     <div x-show="open" x-cloak @click.outside="open = false" class="absolute left-0 z-30 mt-1 w-48 overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-700 shadow-lg">
                         <button type="button" wire:click="sendSelectedByEmail" @click="open = false" class="block w-full px-4 py-2 text-left hover:bg-slate-50">Per E-Mail senden</button>
-                        <button type="button" wire:click="downloadSelected" @click="open = false" class="block w-full px-4 py-2 text-left hover:bg-slate-50">Als PDF</button>
+                        <button type="button" wire:click="printSelectedForPost" wire:confirm="Briefe für die ausgewählten offenen Beiträge als PDF erstellen? Die Vorschreibungen gelten damit als per Post versendet." @click="open = false" class="block w-full px-4 py-2 text-left hover:bg-slate-50">Als PDF für Post</button>
+                        <button type="button" wire:click="downloadSelected" @click="open = false" class="block w-full px-4 py-2 text-left hover:bg-slate-50">Als PDF ansehen</button>
                     </div>
                 </div>
 
