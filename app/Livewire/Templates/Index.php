@@ -26,6 +26,8 @@ class Index extends Component
      */
     public array $subjectStyle = Template::DEFAULT_SUBJECT_STYLE;
 
+    public string $dateAlign = Template::DEFAULT_DATE_ALIGN;
+
     // In der Livewire-Komponente
     public array $placeholders = [
         '{{first_name}}' => 'Vorname',
@@ -77,6 +79,7 @@ class Index extends Component
         $this->subject = $template->subject ?? '';
         $this->bodyHtml = $template->body_html ?? '';
         $this->subjectStyle = $template->subjectStyle();
+        $this->dateAlign = $template->dateAlign();
     }
 
     public function save(): void
@@ -102,8 +105,10 @@ class Index extends Component
             'subjectStyle.italic' => ['required', 'boolean'],
             'subjectStyle.underline' => ['required', 'boolean'],
             'subjectStyle.color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
-            'subjectStyle.align' => ['required', Rule::in(array_keys(Template::SUBJECT_ALIGNMENTS))],
+            'subjectStyle.align' => ['required', Rule::in(array_keys(Template::ALIGNMENTS))],
+            'dateAlign' => ['required', Rule::in(array_keys(Template::ALIGNMENTS))],
         ], [
+            'dateAlign.*' => 'Bitte eine Ausrichtung wählen.',
             'subjectStyle.size.*' => 'Bitte eine Schriftgröße aus der Liste wählen.',
             'subjectStyle.color.*' => 'Bitte eine gültige Farbe wählen.',
             'subjectStyle.align.*' => 'Bitte eine Ausrichtung wählen.',
@@ -120,7 +125,7 @@ class Index extends Component
             'subject' => $validated['subject'],
             'body_html' => $validated['bodyHtml'],
             'active' => true,
-            ...($template->isFeeLetter() ? ['subject_style' => [
+            ...($template->isFeeLetter() ? ['date_align' => $validated['dateAlign'], 'subject_style' => [
                 'show' => (bool) $validated['subjectStyle']['show'],
                 'size' => (int) $validated['subjectStyle']['size'],
                 'bold' => (bool) $validated['subjectStyle']['bold'],
@@ -164,6 +169,7 @@ class Index extends Component
         'name' => 'Bezeichnung',
         'subject' => 'Betreff',
         'subject_style' => 'Darstellung des Betreffs',
+        'date_align' => 'Position von Ort und Datum',
         'body_html' => 'Text',
     ];
 
@@ -175,6 +181,7 @@ class Index extends Component
         return [
             ...$template->only(['name', 'subject', 'body_html']),
             'subject_style' => $template->subjectStyleSummary(),
+            'date_align' => Template::ALIGNMENTS[$template->dateAlign()],
         ];
     }
 

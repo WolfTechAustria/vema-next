@@ -7,7 +7,9 @@ use App\Models\ActivityLog;
 use App\Models\Member;
 use App\Models\MemberEmail;
 use App\Models\MembershipFeeEntry;
+use App\Models\MembershipFeePrescription;
 use App\Models\MembershipFeeYear;
+use App\Models\Setting;
 use App\Models\Template;
 use App\Models\User;
 use App\Services\ImapSentMailService;
@@ -15,6 +17,8 @@ use App\Services\TemplateRendererService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use setasign\Fpdi\Fpdi;
+use setasign\Fpdi\PdfParser\StreamReader;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->admin()->create());
@@ -141,4 +145,47 @@ it('uses the template subject for the email even when the letter hides it', func
     Livewire::test(MembershipFeesIndex::class)->set('selectedEntries', [$this->entry->entryID])->call('sendSelectedByEmail');
 
     Mail::assertSent(MembershipFeePrescriptionMail::class, fn (MembershipFeePrescriptionMail $mail) => $mail->hasSubject('Dein Beitrag 2026, Max'));
+});
+
+it('archives every posted letter completely with its own member', function (string $body, int $pagesPerLetter) {
+    Storage::fake('local');
+
+    $other = Member::create(['gender' => 'w', 'name' => 'Eva', 'surname' => 'Zweite', 'active' => 1]);
+    $second = MembershipFeeEntry::create(['yearID' => $this->entry->yearID, 'memberID' => $other->memberID, 'amount' => 30, 'status' => 'open']);
+    $this->prescription->update(['body_html' => $body]);
+
+    $this->get(route('membership-fees.prescriptions.selected', ['entries' => $this->entry->entryID.','.$second->entryID, 'post' => 1]))->assertOk();
+
+    $archived = MembershipFeePrescription::query()->get();
+
+    expect($archived)->toHaveCount(2);
+
+    foreach ($archived as $letter) {
+        $pages = (new Fpdi)->setSourceFile(StreamReader::createByString(Storage::disk('local')->get($letter->file_path)));
+
+        expect($pages)->toBe($pagesPerLetter);
+    }
+})->with([
+    'one page' => ['<p>Kurzer Brief</p>', 1],
+    'two pages' => [str_repeat('<p>Ein sehr langer Brief.</p>', 50), 2],
+]);
+
+it('places the date as chosen in the template', function () {
+    foreach (feeLetterHtml($this->prescription, $this->entry) as $html) {
+        expect($html)->toMatch('/text-align: right;">\s*'.preg_quote(Setting::current()->letterDateLine(), '/').'/');
+    }
+
+    Livewire::test(TemplatesIndex::class)
+        ->set('selectedTemplateID', $this->prescription->templateID)
+        ->assertSet('dateAlign', 'right')
+        ->set('dateAlign', 'oben')
+        ->call('save')
+        ->assertHasErrors('dateAlign')
+        ->set('dateAlign', 'center')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    foreach (feeLetterHtml($this->prescription->fresh(), $this->entry) as $html) {
+        expect($html)->toMatch('/text-align: center;">\s*'.preg_quote(Setting::current()->letterDateLine(), '/').'/');
+    }
 });

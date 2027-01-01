@@ -30,6 +30,8 @@ class Template extends Model
         'align' => 'center',
     ];
 
+    public const DEFAULT_DATE_ALIGN = 'right';
+
     /**
      * @var list<int>
      */
@@ -38,7 +40,7 @@ class Template extends Model
     /**
      * @var array<string, string>
      */
-    public const SUBJECT_ALIGNMENTS = [
+    public const ALIGNMENTS = [
         'left' => 'Links',
         'center' => 'Zentriert',
         'right' => 'Rechts',
@@ -116,6 +118,14 @@ class Template extends Model
     }
 
     /**
+     * Ausrichtung von Ort und Datum im Brief.
+     */
+    public function dateAlign(): string
+    {
+        return $this->date_align ?? self::DEFAULT_DATE_ALIGN;
+    }
+
+    /**
      * Kurzbeschreibung fürs Aktivitätsprotokoll, z. B. „9 pt, fett, #d00000, zentriert“.
      */
     public function subjectStyleSummary(): string
@@ -129,7 +139,7 @@ class Template extends Model
             $style['italic'] ? 'kursiv' : null,
             $style['underline'] ? 'unterstrichen' : null,
             $style['color'],
-            mb_strtolower(self::SUBJECT_ALIGNMENTS[$style['align']]),
+            mb_strtolower(self::ALIGNMENTS[$style['align']]),
         ]));
     }
 

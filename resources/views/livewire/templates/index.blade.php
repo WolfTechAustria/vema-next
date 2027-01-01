@@ -74,6 +74,16 @@
 
 
                 @if($this->selectedTemplate()?->isFeeLetter())
+                    <div wire:key="date-align-{{ $selectedTemplateID }}">
+                        <label for="date-align" class="mb-1 block text-sm font-medium">Position von Ort und Datum im Brief</label>
+                        <select id="date-align" wire:model="dateAlign" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm sm:w-64">
+                            @foreach(\App\Models\Template::ALIGNMENTS as $align => $label)
+                                <option value="{{ $align }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('dateAlign') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
                     <fieldset
                         wire:key="subject-style-{{ $selectedTemplateID }}"
                         x-data="{ style: $wire.entangle('subjectStyle') }"
@@ -101,7 +111,7 @@
                                 <div>
                                     <label for="subject-align" class="mb-1 block text-sm text-slate-600">Ausrichtung</label>
                                     <select id="subject-align" x-model="style.align" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                                        @foreach(\App\Models\Template::SUBJECT_ALIGNMENTS as $align => $label)
+                                        @foreach(\App\Models\Template::ALIGNMENTS as $align => $label)
                                             <option value="{{ $align }}">{{ $label }}</option>
                                         @endforeach
                                     </select>

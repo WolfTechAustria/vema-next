@@ -408,6 +408,12 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
         ->middleware('feature:templates')
         ->name('admin.settings.documents');
 
+    Route::get('/settings/documents/signature/{number}', [BrandingController::class, 'signature'])
+        ->middleware('admin')
+        ->middleware('feature:templates')
+        ->whereIn('number', ['1', '2'])
+        ->name('admin.settings.documents.signature');
+
     Route::livewire('/settings/board-functions', BoardFunctions::class)
         ->middleware('admin')
         ->name('admin.settings.board-functions');

@@ -30,6 +30,27 @@ class ClubBranding
 
     private const PDF_LOGO_EDGE = 600;
 
+    /**
+     * Höhe der Unterschriftenbilder auf Briefen in Millimetern.
+     */
+    public const DEFAULT_SIGNATURE_HEIGHT = 11;
+
+    public const MIN_SIGNATURE_HEIGHT = 5;
+
+    public const MAX_SIGNATURE_HEIGHT = 30;
+
+    /**
+     * Zwei Unterschriften teilen sich die 180 mm breite Textspalte.
+     */
+    public const MAX_SIGNATURE_WIDTH = 85;
+
+    /**
+     * Fester Abstand zwischen Funktion und Name auf Briefen in Millimetern.
+     */
+    public const SIGNATURE_GAP = 13;
+
+    private const PDF_SIGNATURE_EDGE = 700;
+
     public function disk(): Filesystem
     {
         return Storage::disk('branding');
@@ -154,7 +175,7 @@ class ClubBranding
     /**
      * Unterschriften für Briefe — nur Einträge mit Funktion oder Name.
      *
-     * @return array<int, array{title: string, name: string, imagePath: ?string}>
+     * @return array<int, array{title: string, name: string, image: ?array{path: string, width: float, height: float}}>
      */
     public function signatories(): array
     {
@@ -172,11 +193,122 @@ class ClubBranding
             $signatories[] = [
                 'title' => $title,
                 'name' => $name,
-                'imagePath' => $this->path("signature_{$number}"),
+                'image' => $this->signatureImage($number),
             ];
         }
 
         return $signatories;
+    }
+
+    public function signatureHeight(int $number): int
+    {
+        return (int) (Setting::current()->{"signatory_{$number}_image_height"} ?? self::DEFAULT_SIGNATURE_HEIGHT);
+    }
+
+    /**
+     * Unterschriftenbild mit Druckgröße in Millimetern. Sehr breite Bilder
+     * werden so weit verkleinert, dass sie in ihre Spalte passen.
+     *
+     * @return array{path: string, width: float, height: float}|null
+     */
+    private function signatureImage(int $number): ?array
+    {
+        $path = $this->path("signature_{$number}");
+        $size = $path === null ? false : @getimagesize($path);
+
+        if ($path === null || $size === false || $size[1] === 0) {
+            return null;
+        }
+
+        $height = $this->signatureHeight($number);
+        $scale = min($height / $size[1], self::MAX_SIGNATURE_WIDTH / $size[0]);
+
+        return [
+            'path' => $this->transparentSignaturePath($number, $path),
+            'width' => round($size[0] * $scale, 2),
+            'height' => round($size[1] * $scale, 2),
+        ];
+    }
+
+    /**
+     * Unterschrift ohne weißen Hintergrund, damit sie im Brief über dem Text
+     * liegen kann, ohne ihn zu verdecken. Wird wie das PDF-Logo einmal je
+     * Upload erzeugt.
+     */
+    private function transparentSignaturePath(int $number, string $path): string
+    {
+        $directory = 'pdf-signature-'.$number;
+        $relativePath = $directory.'/'.filemtime($path).'-'.substr(md5($path), 0, 8).'.png';
+
+        if (! $this->disk()->exists($relativePath)) {
+            app(MemoryLimit::class)->ensureForImage($path);
+            $source = @imagecreatefromstring((string) file_get_contents($path));
+
+            if ($source === false) {
+                return $path;
+            }
+
+            $this->disk()->deleteDirectory($directory);
+            $this->disk()->put($relativePath, $this->withoutWhiteBackground($source));
+        }
+
+        return $this->disk()->path($relativePath);
+    }
+
+    /**
+     * Je heller ein Bildpunkt, desto durchsichtiger: Auf weißem Papier sieht
+     * das Ergebnis aus wie das Original.
+     */
+    private function withoutWhiteBackground(GdImage $source): string
+    {
+        $scale = min(1, self::PDF_SIGNATURE_EDGE / max(imagesx($source), imagesy($source)));
+        $width = max(1, (int) round(imagesx($source) * $scale));
+        $height = max(1, (int) round(imagesy($source) * $scale));
+
+        $canvas = imagecreatetruecolor($width, $height);
+        imagefill($canvas, 0, 0, 0xFFFFFF);
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+
+        for ($y = 0; $y < $height; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                $color = imagecolorat($canvas, $x, $y);
+                $channels = [($color >> 16) & 0xFF, ($color >> 8) & 0xFF, $color & 0xFF];
+                $opacity = (255 - min($channels)) / 255;
+
+                // Fast weiß (JPG-Rauschen) gilt als Hintergrund.
+                if ($opacity < 0.05) {
+                    imagesetpixel($canvas, $x, $y, 0x7FFFFFFF);
+
+                    continue;
+                }
+
+                [$red, $green, $blue] = array_map(
+                    fn (int $value): int => max(0, (int) round(($value - 255 * (1 - $opacity)) / $opacity)),
+                    $channels
+                );
+
+                imagesetpixel($canvas, $x, $y, ((int) round(127 * (1 - $opacity)) << 24) | ($red << 16) | ($green << 8) | $blue);
+            }
+        }
+
+        ob_start();
+        imagepng($canvas, null, 9);
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * URL des Unterschriftenbilds für die Vorschau in den Einstellungen.
+     */
+    public function signaturePreviewUrl(int $number): ?string
+    {
+        $path = $this->path("signature_{$number}");
+
+        return $path === null
+            ? null
+            : route('admin.settings.documents.signature', ['number' => $number, 'v' => filemtime($path)]);
     }
 
     /**
@@ -203,6 +335,10 @@ class ClubBranding
 
         if (filled($relativePath)) {
             $this->disk()->delete($relativePath);
+        }
+
+        if (str_starts_with($slot, 'signature_')) {
+            $this->disk()->deleteDirectory('pdf-'.str_replace('_', '-', $slot));
         }
 
         $setting->update([$this->column($slot) => null]);

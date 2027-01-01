@@ -190,6 +190,43 @@
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        @if($signatureUrls[$number])
+                            <div x-data="{ height: $wire.entangle('signatory_{{ $number }}_image_height') }" wire:key="signature-size-{{ $number }}">
+                                <label for="signature-height-{{ $number }}" class="mb-1 flex justify-between text-sm font-medium text-slate-700">
+                                    Größe auf dem Brief
+                                    <span class="font-normal text-slate-500" x-text="height + ' mm hoch'"></span>
+                                </label>
+
+                                <input
+                                    id="signature-height-{{ $number }}"
+                                    type="range"
+                                    min="{{ \App\Services\ClubBranding::MIN_SIGNATURE_HEIGHT }}"
+                                    max="{{ \App\Services\ClubBranding::MAX_SIGNATURE_HEIGHT }}"
+                                    x-model.number="height"
+                                    class="w-full accent-slate-900"
+                                >
+
+                                <div @class(['relative mt-2 flex h-36 flex-col justify-center overflow-hidden rounded-md border border-dashed border-slate-300 bg-white px-3', 'text-right' => $number === 2]) style="font-size: 8.5pt;">
+                                    <div style="height: 4mm; line-height: 4mm;" class="truncate" x-text="$wire.signatory_{{ $number }}_title"></div>
+                                    <div style="height: {{ \App\Services\ClubBranding::SIGNATURE_GAP }}mm;"></div>
+                                    <div style="height: 4mm; line-height: 4mm;" class="truncate" x-text="$wire.signatory_{{ $number }}_name ? '(' + $wire.signatory_{{ $number }}_name + ')' : ''"></div>
+
+                                    <img
+                                        src="{{ $signatureUrls[$number] }}"
+                                        alt="Vorschau Unterschrift {{ $number }}"
+                                        @class(['absolute top-1/2 max-w-full -translate-y-1/2 object-contain mix-blend-multiply', 'left-3' => $number === 1, 'right-3' => $number === 2])
+                                        :style="{ height: height + 'mm' }"
+                                    >
+                                </div>
+
+                                <p class="mt-1 text-xs text-slate-500">Vorschau ungefähr in Druckgröße. Zum Übernehmen unten auf „Speichern“ klicken.</p>
+
+                                @error('signatory_'.$number.'_image_height')
+                                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        @endif
                     </div>
                 </div>
             @endforeach

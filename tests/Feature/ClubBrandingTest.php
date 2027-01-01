@@ -89,7 +89,7 @@ test('only configured signatories are printed on letters', function () {
     ]);
 
     expect(app(ClubBranding::class)->signatories())->toBe([
-        ['title' => 'Der Obmann', 'name' => 'MUSTER Max', 'imagePath' => null],
+        ['title' => 'Der Obmann', 'name' => 'MUSTER Max', 'image' => null],
     ]);
 
     $html = view('pdf.partials.signatures')->render();
@@ -150,4 +150,50 @@ test('the member list PDF is created with a large logo', function () {
         ->get(route('members.pdf.overview'))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('signature images are printed in the configured size', function () {
+    $branding = app(ClubBranding::class);
+    $branding->store('signature_1', UploadedFile::fake()->image('normal.png', 300, 100));
+    $branding->store('signature_2', UploadedFile::fake()->image('breit.png', 1000, 100));
+
+    Setting::current()->update([
+        'signatory_1_title' => 'Der Obmann',
+        'signatory_2_title' => 'Der Schriftführer',
+        'signatory_2_image_height' => 20,
+    ]);
+
+    [$standard, $wide] = $branding->signatories();
+
+    // Ohne Einstellung 11 mm; zu breite Bilder werden auf die Spalte begrenzt.
+    expect($standard['image'])->toMatchArray(['width' => 33.0, 'height' => 11.0])
+        ->and($wide['image'])->toMatchArray(['width' => 85.0, 'height' => 8.5]);
+
+    Setting::current()->update(['signatory_1_image_height' => 20, 'signatory_1_name' => 'MUSTER Max']);
+
+    // Abstand Funktion–Name bleibt 13 mm, das Bild ragt mittig darüber hinaus.
+    expect(view('pdf.partials.signatures')->render())->toContain('top: 0.5mm; left: 0; width: 60mm; height: 20mm;')
+        ->toContain('top: 17mm;');
+});
+
+test('the white background of a signature becomes transparent in letters', function () {
+    $image = imagecreatetruecolor(40, 20);
+    imagefill($image, 0, 0, 0xFFFFFF);
+    imagefilledrectangle($image, 0, 0, 9, 19, 0x0000FF);
+    ob_start();
+    imagepng($image);
+
+    $branding = app(ClubBranding::class);
+    $branding->store('signature_1', UploadedFile::fake()->createWithContent('unterschrift.png', (string) ob_get_clean()));
+    Setting::current()->update(['signatory_1_title' => 'Der Obmann']);
+
+    $path = $branding->signatories()[0]['image']['path'];
+    $printed = imagecreatefrompng($path);
+
+    expect(imagecolorsforindex($printed, imagecolorat($printed, 5, 10)))->toBe(['red' => 0, 'green' => 0, 'blue' => 255, 'alpha' => 0])
+        ->and(imagecolorsforindex($printed, imagecolorat($printed, 30, 10))['alpha'])->toBe(127);
+
+    $branding->delete('signature_1');
+
+    expect(file_exists($path))->toBeFalse();
 });
