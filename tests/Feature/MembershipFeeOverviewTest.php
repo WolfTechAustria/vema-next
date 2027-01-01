@@ -337,20 +337,54 @@ describe('dispatch problems', function () {
             ->and(ActivityLog::query()->where('action', 'fee.prescriptions_sent')->exists())->toBeFalse();
     });
 
-    it('stops large dispatches in time and continues with the rest', function () {
-        rejectingMailServer(secondsPerMail: 25);
+    it('sends large dispatches in steps, shows the progress and logs them once', function () {
+        rejectingMailServer('zwei@example.com', secondsPerMail: 5);
         $ids = collect(['Eins', 'Zwei', 'Drei'])->map(fn (string $name) => overviewFee($name, strtolower($name).'@example.com')->entryID);
 
-        $page = Livewire::test(MembershipFeesIndex::class)
-            ->set('selectedEntries', $ids->map(fn (int $id) => (string) $id)->all())
-            ->call('sendSelectedByEmail')
-            ->assertSet('selectedEntries', [(string) $ids[2]])
-            ->assertSee('Noch 1 offen');
+        Livewire::test(MembershipFeesIndex::class)
+            ->call('sendPendingPrescriptions')
+            ->assertSee('1 von 3 erledigt')
+            ->call('continueBulkSend')
+            ->assertSee('2 von 3 erledigt')
+            ->assertSee('1 nicht versendet')
+            ->call('continueBulkSend')
+            ->assertSet('bulkSend', null)
+            ->assertSee('2 Beitragsvorschreibung(en)')
+            ->assertSee('Max Zwei (E-Mail-Adresse abgelehnt)');
 
-        $page->call('sendSelectedByEmail')->assertSet('selectedEntries', []);
-
-        expect(MembershipFeePrescription::query()->pluck('entryID')->all())->toBe($ids->all());
+        expect(MembershipFeePrescription::query()->pluck('entryID')->all())->toBe([$ids[0], $ids[2]])
+            ->and(ActivityLog::query()->where('action', 'fee.prescriptions_sent')->sole()->description)->toContain('2 Mitglieder');
     });
+
+    it('can be stopped and keeps the unsent members selected', function () {
+        rejectingMailServer(secondsPerMail: 5);
+        $ids = collect(['Eins', 'Zwei'])->map(fn (string $name) => (string) overviewFee($name, strtolower($name).'@example.com')->entryID);
+
+        Livewire::test(MembershipFeesIndex::class)
+            ->set('selectedEntries', $ids->all())
+            ->call('sendSelectedByEmail')
+            ->call('stopBulkSend')
+            ->assertSet('bulkSend', null)
+            ->assertSet('selectedEntries', [$ids[1]])
+            ->assertSee('noch 1 offen');
+
+        expect(MembershipFeePrescription::query()->count())->toBe(1);
+    });
+
+    it('does not send twice when a second window already sent the rest', function (string $action, ?string $prescribedAt, string $type) {
+        rejectingMailServer(secondsPerMail: 5);
+        overviewFee('Eins', 'eins@example.com', prescribedAt: $prescribedAt);
+        overviewFee('Zwei', 'zwei@example.com', prescribedAt: $prescribedAt);
+
+        $first = Livewire::test(MembershipFeesIndex::class)->call($action);
+        Livewire::test(MembershipFeesIndex::class)->call($action)->assertSet('bulkSend', null);
+        $first->call('continueBulkSend')->assertSet('bulkSend', null);
+
+        expect(MembershipFeePrescription::query()->where('type', $type)->count())->toBe(2);
+    })->with([
+        'prescriptions' => ['sendPendingPrescriptions', null, 'prescription'],
+        'reminders' => ['sendDueReminders', '2026-03-01', 'reminder'],
+    ]);
 
     it('records a sent prescription before filing the copy with its PDF', function () {
         $recorded = null;

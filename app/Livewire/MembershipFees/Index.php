@@ -3,6 +3,7 @@
 namespace App\Livewire\MembershipFees;
 
 use App\Enums\Feature;
+use App\Exceptions\MailQuotaExceededException;
 use App\Exports\MembershipFeesExport;
 use App\Mail\MembershipFeePrescriptionMail;
 use App\Models\Member;
@@ -23,9 +24,11 @@ use App\Services\SepaDebitRuns;
 use App\Services\TemplateRendererService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -38,10 +41,10 @@ use Throwable;
 class Index extends Component
 {
     /**
-     * So lange verschickt ein Aufruf höchstens, danach geht es mit dem nächsten
-     * Klick weiter – sonst bricht der Webserver die Anfrage ab.
+     * So lange verschickt ein Aufruf beim Sammelversand, dann meldet er den
+     * Fortschritt und die Seite ruft den nächsten Abschnitt ab.
      */
-    private const DISPATCH_SECONDS = 40;
+    private const BULK_SEND_SECONDS = 4;
 
     public const TABS = [
         'beitraege' => 'Beiträge',
@@ -78,6 +81,14 @@ class Index extends Component
     public string $emailFilter = 'all';
 
     public array $selectedEntries = [];
+
+    /**
+     * Laufender Sammelversand: offene Beiträge und was bisher geschah.
+     *
+     * @var array{type: string, queue: list<int>, total: int, sent: list<int>, failures: list<string>, skipped: int, resendEntryID: ?int, logID: ?int, startedAt: string}|null
+     */
+    #[Locked]
+    public ?array $bulkSend = null;
 
     /**
      * Zuletzt per „✓ Bezahlt“ abgehakter Beitrag – für „Rückgängig“.
@@ -294,8 +305,7 @@ class Index extends Component
             return;
         }
 
-        $this->selectedEntries = $pending->pluck('entryID')->map(fn ($id) => (string) $id)->all();
-        $this->sendSelectedByEmail();
+        $this->startBulkSend('prescription', $pending);
         $this->selectedEntries = [];
     }
 
@@ -344,8 +354,7 @@ class Index extends Component
             return;
         }
 
-        $this->selectedEntries = $due->pluck('entryID')->map(fn ($id) => (string) $id)->all();
-        $this->sendSelectedReminders();
+        $this->startBulkSend('reminder', $due);
         $this->selectedEntries = [];
     }
 
@@ -542,55 +551,153 @@ class Index extends Component
             return;
         }
 
+        // Hat jemand schon eine Vorschreibung, endet der Versand dort mit einer Rückfrage.
+        $alreadySent = $entries->first(fn (MembershipFeeEntry $entry) => MembershipFeeYearStatus::hasPrescription($entry));
+
+        $this->startBulkSend(
+            'prescription',
+            $entries->takeUntil(fn (MembershipFeeEntry $entry) => $entry === $alreadySent),
+            resendEntryID: $alreadySent?->entryID,
+        );
+    }
+
+    /**
+     * @param  Collection<int, MembershipFeeEntry>  $entries
+     */
+    private function startBulkSend(string $type, Collection $entries, int $skipped = 0, ?int $resendEntryID = null): void
+    {
         // Vor dem ersten Versand: reicht das E-Mail-Kontingent für alle?
         app(MailQuota::class)->ensureAvailable($entries->count());
 
         Template::query()
-            ->where('key', 'membership_fee_prescription')
+            ->where('key', $type === 'reminder' ? 'membership_fee_reminder' : 'membership_fee_prescription')
             ->where('active', true)
             ->firstOrFail();
 
-        $sentEntries = collect();
-        $failures = [];
-        $remaining = 0;
-        $stopAt = now()->addSeconds(self::DISPATCH_SECONDS);
+        $this->bulkSend = [
+            'type' => $type,
+            'queue' => array_values($entries->map(fn (MembershipFeeEntry $entry) => (int) $entry->entryID)->all()),
+            'total' => $entries->count(),
+            'sent' => [],
+            'failures' => [],
+            'skipped' => $skipped,
+            'resendEntryID' => $resendEntryID,
+            'logID' => null,
+            'startedAt' => now()->toDateTimeString(),
+        ];
 
-        foreach ($entries as $index => $entry) {
-            if (MembershipFeeYearStatus::hasPrescription($entry)) {
-                $this->resendEntryID = $entry->entryID;
-                $this->showResendDialog = true;
+        $this->continueBulkSend();
+    }
 
-                break;
-            }
-
-            if (now()->gte($stopAt)) {
-                $remaining = $entries->count() - $index;
-
-                break;
-            }
-
-            $failure = $this->trySendPrescription($entry);
-
-            if ($failure !== null) {
-                $failures[] = $failure;
-
-                continue;
-            }
-
-            $sentEntries->push($entry);
+    /**
+     * Nächster Abschnitt des Sammelversands; die Seite ruft das so lange auf,
+     * bis alles versendet ist.
+     */
+    public function continueBulkSend(): void
+    {
+        if ($this->bulkSend === null) {
+            return;
         }
 
-        $this->logDispatch('fee.prescriptions_sent', $sentEntries);
-        $this->deselect($sentEntries);
+        try {
+            // Nie zwei Abschnitte gleichzeitig, auch nicht aus zwei Fenstern.
+            Cache::lock('fee-bulk-send', 120)->block(20, fn () => $this->sendNextFromQueue());
+        } catch (MailQuotaExceededException $exception) {
+            $this->finishBulkSend();
+            session()->flash('error', $exception->getMessage());
 
-        if ($sentEntries->isNotEmpty()) {
-            session()->flash(
-                'success',
-                $sentEntries->count().' Beitragsvorschreibung(en) wurden per E-Mail versendet.'
-            );
+            return;
         }
 
-        $this->flashDispatchProblems($failures, $remaining);
+        if ($this->bulkSend['queue'] === []) {
+            $this->finishBulkSend();
+        }
+    }
+
+    public function stopBulkSend(): void
+    {
+        if ($this->bulkSend !== null) {
+            $this->finishBulkSend();
+        }
+    }
+
+    private function sendNextFromQueue(): void
+    {
+        $type = $this->bulkSend['type'];
+        $stopAt = now()->addSeconds(self::BULK_SEND_SECONDS);
+        $sentBefore = count($this->bulkSend['sent']);
+
+        try {
+            while ($this->bulkSend['queue'] !== [] && now()->lt($stopAt)) {
+                $entry = MembershipFeeEntry::query()
+                    ->with('prescriptions')
+                    ->find($this->bulkSend['queue'][0]);
+
+                // Frisch geprüft: nach einer Unterbrechung oder in einem zweiten Fenster ist die Mail vielleicht schon draußen.
+                if ($entry && $this->stillToSend($entry, $type)) {
+                    $failure = $this->trySendPrescription(
+                        $entry,
+                        $type,
+                        $type === 'reminder' ? ((int) $entry->prescriptions->where('type', 'reminder')->max('reminder_level')) + 1 : null,
+                    );
+
+                    if ($failure === null) {
+                        $this->bulkSend['sent'][] = $entry->entryID;
+                    } else {
+                        $this->bulkSend['failures'][] = $failure;
+                    }
+                } elseif ($entry?->prescriptions->where('type', $type)->where('sent_at', '>=', $this->bulkSend['startedAt'])->isNotEmpty()) {
+                    $this->bulkSend['sent'][] = $entry->entryID;
+                }
+
+                array_shift($this->bulkSend['queue']);
+            }
+        } finally {
+            if (count($this->bulkSend['sent']) > $sentBefore) {
+                $this->bulkSend['logID'] = $this->logDispatch(
+                    $type === 'reminder' ? 'fee.reminders_sent' : 'fee.prescriptions_sent',
+                    MembershipFeeEntry::query()->whereKey($this->bulkSend['sent'])->get(),
+                    $this->bulkSend['logID'],
+                );
+            }
+        }
+    }
+
+    private function stillToSend(MembershipFeeEntry $entry, string $type): bool
+    {
+        return $type === 'reminder'
+            ? $entry->isReminderDue()
+            : ! MembershipFeeYearStatus::hasPrescription($entry);
+    }
+
+    private function finishBulkSend(): void
+    {
+        $result = $this->bulkSend;
+        $this->bulkSend = null;
+
+        // Versendetes abwählen, damit ein weiterer Versand nur den Rest umfasst.
+        $this->selectedEntries = array_values(array_diff(
+            array_map(strval(...), $this->selectedEntries),
+            array_map(strval(...), $result['sent']),
+        ));
+
+        if ($result['resendEntryID'] !== null && $result['queue'] === []) {
+            $this->resendEntryID = $result['resendEntryID'];
+            $this->showResendDialog = true;
+        }
+
+        $sent = count($result['sent']);
+
+        if ($result['type'] === 'reminder') {
+            session()->flash('success', $sent.' Erinnerung(en) wurden versendet.'
+                .($result['skipped'] > 0
+                    ? ' '.$result['skipped'].' Beitrag/Beiträge wurden übersprungen, da noch keine Vorschreibung versendet wurde.'
+                    : ''));
+        } elseif ($sent > 0) {
+            session()->flash('success', $sent.' Beitragsvorschreibung(en) wurden per E-Mail versendet.');
+        }
+
+        $this->flashDispatchProblems($result['failures'], count($result['queue']));
     }
 
     /**
@@ -605,6 +712,8 @@ class Index extends Component
     ): ?string {
         try {
             $this->sendSinglePrescription($entry->entryID, $type, $reminderLevel);
+        } catch (MailQuotaExceededException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             report($exception);
 
@@ -631,24 +740,12 @@ class Index extends Component
         }
 
         if ($remaining > 0) {
-            $messages[] = 'Noch '.$remaining.' offen: Große Mengen gehen in mehreren Durchgängen hinaus. Bitte den Versand noch einmal starten, niemand bekommt die E-Mail doppelt.';
+            $messages[] = 'Versand angehalten, noch '.$remaining.' offen. Beim nächsten Start geht es mit dem Rest weiter, niemand bekommt die E-Mail doppelt.';
         }
 
         if ($messages !== []) {
             session()->flash('warning', implode(' ', $messages));
         }
-    }
-
-    /**
-     * Nimmt Versendetes aus der Auswahl, damit ein zweiter Durchgang nur den Rest umfasst.
-     *
-     * @param  Collection<int, MembershipFeeEntry>  $entries
-     */
-    private function deselect(Collection $entries): void
-    {
-        $sentIds = $entries->pluck('entryID')->map(fn ($id) => (string) $id)->all();
-
-        $this->selectedEntries = array_values(array_diff(array_map(strval(...), $this->selectedEntries), $sentIds));
     }
 
     public function sendSelectedReminders(): void
@@ -675,71 +772,9 @@ class Index extends Component
             return;
         }
 
-        app(MailQuota::class)->ensureAvailable($entries->count());
+        [$due, $skipped] = $entries->partition(fn (MembershipFeeEntry $entry) => $entry->isReminderDue());
 
-        Template::query()
-            ->where('key', 'membership_fee_reminder')
-            ->where('active', true)
-            ->firstOrFail();
-
-        $skipped = 0;
-        $sentEntries = collect();
-        $failures = [];
-        $remaining = 0;
-        $stopAt = now()->addSeconds(self::DISPATCH_SECONDS);
-
-        foreach ($entries as $index => $entry) {
-            if (now()->gte($stopAt)) {
-                $remaining = $entries->count() - $index;
-
-                break;
-            }
-
-            $hasPrescription = $entry->prescriptions
-                ->where('type', 'prescription')
-                ->whereNotNull('sent_at')
-                ->isNotEmpty();
-
-            if (! $hasPrescription) {
-                $skipped++;
-
-                continue;
-            }
-
-            if (! $entry->isReminderDue()) {
-                $skipped++;
-
-                continue;
-            }
-
-            $lastReminderLevel = $entry->prescriptions
-                ->where('type', 'reminder')
-                ->max('reminder_level');
-
-            $nextReminderLevel = ($lastReminderLevel ?? 0) + 1;
-
-            $failure = $this->trySendPrescription($entry, 'reminder', $nextReminderLevel);
-
-            if ($failure !== null) {
-                $failures[] = $failure;
-
-                continue;
-            }
-
-            $sentEntries->push($entry);
-        }
-
-        $this->logDispatch('fee.reminders_sent', $sentEntries);
-        $this->deselect($sentEntries);
-        $this->flashDispatchProblems($failures, $remaining);
-
-        session()->flash(
-            'success',
-            $sentEntries->count().' Erinnerung(en) wurden versendet.'
-            .($skipped > 0
-                ? ' '.$skipped.' Beitrag/Beiträge wurden übersprungen, da noch keine Vorschreibung versendet wurde.'
-                : '')
-        );
+        $this->startBulkSend('reminder', $due, $skipped->count());
     }
 
     public function downloadSelectedReminders()
@@ -1562,10 +1597,14 @@ class Index extends Component
      *
      * @param  Collection<int, MembershipFeeEntry>  $entries
      */
-    private function logDispatch(string $action, Collection $entries): void
+    /**
+     * @param  Collection<int, MembershipFeeEntry>  $entries
+     * @param  ?int  $continues  Eintrag eines laufenden Sammelversands, der ergänzt wird
+     */
+    private function logDispatch(string $action, Collection $entries, ?int $continues = null): ?int
     {
         if ($entries->isEmpty()) {
-            return;
+            return null;
         }
 
         $entries = MembershipFeeEntry::query()
@@ -1582,15 +1621,16 @@ class Index extends Component
             ? $singular.' '.$years.' wurde an „'.($entries->first()->member?->full_name ?? 'Unbekannt').'“ '.$channel.'.'
             : $plural.' '.$years.' wurden an '.$entries->count().' Mitglieder '.$channel.'.';
 
-        ActivityLogger::log(
+        return ActivityLogger::log(
             $action,
             $description,
             $entries->count() === 1 ? 'MembershipFeeEntry' : ($yearIds->count() === 1 ? 'MembershipFeeYear' : null),
             $entries->count() === 1 ? $entries->first()->entryID : ($yearIds->count() === 1 ? $yearIds->first() : null),
             $entries->count() > 1
                 ? ActivityLogger::created(['members' => $this->memberNames($entries)], ['members' => 'Mitglieder'])
-                : null
-        );
+                : null,
+            $continues,
+        )->activityLogID;
     }
 
     /**

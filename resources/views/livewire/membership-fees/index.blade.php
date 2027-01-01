@@ -177,6 +177,10 @@
         </div>
     @endif
 
+    @if($bulkSend)
+        @include('livewire.membership-fees.partials.bulk-send')
+    @endif
+
     @if($showReminderConfirmDialog)
         @php
             $summary = $this->reminderSelectionSummary();

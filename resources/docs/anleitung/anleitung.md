@@ -746,6 +746,10 @@ Beides finden Sie im Reiter **Einstellungen**:
 
 Wer schon eine Vorschreibung hat, wird dabei automatisch übersprungen.
 
+Während des Versands zeigt ein Fenster den **Fortschritt**, z. B. „45 von 79 erledigt“. Lassen Sie die Seite offen, bis er fertig ist. Mit **Anhalten** unterbrechen Sie den Versand. Wurde er unterbrochen oder die Seite geschlossen, klicken Sie einfach erneut auf **Per E-Mail senden**: VEMA macht beim Rest weiter, niemand bekommt die E-Mail doppelt.
+
+Kann eine E-Mail nicht zugestellt werden, etwa weil die Adresse abgelehnt wird, verschickt VEMA die übrigen trotzdem. Am Ende nennt ein Hinweis die betroffenen Mitglieder. Ihre Beiträge bleiben offen: Bessern Sie die Adresse aus oder schicken Sie den Brief per Post.
+
 **Für einzelne Mitglieder – Reiter „Beiträge“:** Häkchen setzen. Oben erscheint eine dunkle Leiste mit **Vorschreibung ▾** (*Per E-Mail senden* oder *Als PDF*), **Erinnerung ▾**, **✓ Als bezahlt** und **Auswahl aufheben**.
 
 > **Hinweis:** Hat ein ausgewähltes Mitglied bereits eine Vorschreibung erhalten, hält der Versand dort an und fragt nach: **Trotzdem erneut senden**, **Als Erinnerung senden** oder **Abbrechen**. Die danach folgenden Mitglieder werden in diesem Durchgang noch nicht versendet – starten Sie den Versand anschließend erneut.
@@ -767,7 +771,7 @@ Eine Erinnerung ist **fällig**, wenn
 - die maximale Zahl an Erinnerungen noch nicht erreicht ist und
 - die in den Erinnerungsregeln festgelegte Frist abgelaufen ist.
 
-So versenden Sie Erinnerungen: Im Reiter **Versand & Erinnerungen** zeigt die Karte **Fällige Erinnerungen**, wie viele per E-Mail und per Post fällig sind. **Per E-Mail (n)** versendet sie sofort, **PDF für Post (n)** erstellt die Briefe für Mitglieder ohne E-Mail. Die Stufe (1., 2., … Erinnerung) wird automatisch hochgezählt.
+So versenden Sie Erinnerungen: Im Reiter **Versand & Erinnerungen** zeigt die Karte **Fällige Erinnerungen**, wie viele per E-Mail und per Post fällig sind. **Per E-Mail (n)** versendet sie sofort, **PDF für Post (n)** erstellt die Briefe für Mitglieder ohne E-Mail. Die Stufe (1., 2., … Erinnerung) wird automatisch hochgezählt. Fortschritt, Anhalten und nicht zustellbare Adressen funktionieren wie bei den Vorschreibungen (Kapitel 8.4).
 
 Einzelne Erinnerungen: im Reiter **Beiträge** den Filter **Versand → Erinnerung fällig** wählen, Häkchen setzen und in der Leiste **Erinnerung ▾** wählen.
 
