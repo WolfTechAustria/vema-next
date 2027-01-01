@@ -11,15 +11,18 @@
         stopping: false,
         interrupted: false,
         async run() {
+            {{-- Einmal merken: Ist der Dialog entfernt, liefert ein neues $wire nie mehr „fertig“ und die Schleife liefe endlos. --}}
+            const wire = $wire;
+            const dialog = this.$root;
             this.interrupted = false;
 
             try {
-                while ($wire.bulkSend && ! this.stopping) {
-                    await $wire.continueBulkSend();
+                while (wire.bulkSend && ! this.stopping && dialog.isConnected) {
+                    await wire.continueBulkSend();
                 }
 
-                if ($wire.bulkSend) {
-                    await $wire.stopBulkSend();
+                if (wire.bulkSend && dialog.isConnected) {
+                    await wire.stopBulkSend();
                 }
             } catch (error) {
                 this.interrupted = true;
