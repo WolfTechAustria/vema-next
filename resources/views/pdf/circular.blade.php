@@ -68,28 +68,6 @@
             margin-top: 1mm;
             margin-bottom: 2.2mm;
         }
-
-        .signatures {
-            width: 100%;
-
-            margin-top: 6mm;
-
-            border-collapse: collapse;
-        }
-
-        .signatures td {
-            width: 50%;
-            vertical-align: top;
-
-            font-size: 8.5pt;
-        }
-
-        .signature-image {
-            height: 11mm;
-
-            margin-top: 1mm;
-            margin-bottom: 1mm;
-        }
     </style>
 </head>
 

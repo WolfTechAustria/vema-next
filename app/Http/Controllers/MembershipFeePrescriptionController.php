@@ -342,7 +342,7 @@ class MembershipFeePrescriptionController extends Controller
          * versendet, damit später Erinnerungen fällig werden können.
          */
         if ($request->boolean('post')) {
-            $this->archivePostLetters($pages, $finalPdf, 'prescription');
+            $this->archivePostLetters($pages, $finalPdf, 'prescription', $template);
 
             $years = $entries->pluck('year.year')->filter()->unique()->sort()->implode(', ');
             $yearIds = $entries->pluck('yearID')->unique();
@@ -487,7 +487,7 @@ class MembershipFeePrescriptionController extends Controller
         $finalPdf = app(PdfLetterheadService::class)
             ->applyClubLetterhead($pdf->output());
 
-        $this->archivePostLetters($pages, $finalPdf, 'reminder');
+        $this->archivePostLetters($pages, $finalPdf, 'reminder', $template);
 
         $years = $entries->pluck('year.year')->filter()->unique()->sort()->implode(', ');
         $yearIds = $entries->pluck('yearID')->unique();
@@ -556,30 +556,30 @@ class MembershipFeePrescriptionController extends Controller
 
     /**
      * Löst jede Seite des Sammel-PDFs als eigenes PDF heraus, archiviert sie
-     * beim Mitglied und hält den Postversand in der Versandhistorie fest.
+     * beim Mitglied und hält den Postversand in der Versandhistorie fest. Hat
+     * ein Brief mehr als eine Seite, stimmt die Zuordnung Seite → Mitglied
+     * nicht mehr; dann wird jeder Brief für sich erzeugt.
      *
      * @param  Collection<int, array<string, mixed>>  $pages
      */
-    private function archivePostLetters(Collection $pages, string $finalPdf, string $type): void
+    private function archivePostLetters(Collection $pages, string $finalPdf, string $type, Template $template): void
     {
+        $onePagePerLetter = (new Fpdi)->setSourceFile(StreamReader::createByString($finalPdf)) === $pages->count();
+
         foreach ($pages->values() as $index => $pageData) {
             $entry = $pageData['entry'];
             $member = $pageData['member'];
             $year = $pageData['year'];
             $reminderLevel = $pageData['reminderLevel'] ?? null;
 
-            $singlePdf = new Fpdi;
-            $singlePdf->setSourceFile(StreamReader::createByString($finalPdf));
-
-            $templateId = $singlePdf->importPage($index + 1);
-            $size = $singlePdf->getTemplateSize($templateId);
-
-            $singlePdf->AddPage(
-                $size['width'] > $size['height'] ? 'L' : 'P',
-                [$size['width'], $size['height']]
-            );
-
-            $singlePdf->useTemplate($templateId, 0, 0, $size['width'], $size['height']);
+            $letterPdf = $onePagePerLetter
+                ? $this->extractPage($finalPdf, $index + 1)
+                : app(PdfLetterheadService::class)->applyClubLetterhead(
+                    Pdf::loadView('pdf.membership-fee-prescriptions-batch', [
+                        'pages' => [$pageData],
+                        'template' => $template,
+                    ])->setPaper('a4', 'portrait')->output()
+                );
 
             $filename = 'Mitgliedsbeitrag_'.$year->year
                 .($type === 'reminder' ? '_Erinnerung_'.$reminderLevel : '')
@@ -588,7 +588,7 @@ class MembershipFeePrescriptionController extends Controller
             $storagePath = 'membership-fees/'.$year->year.'/'.$member->memberID.'/'
                 .now()->format('Ymd_His').'_'.$filename;
 
-            Storage::disk('local')->put($storagePath, $singlePdf->Output('S'));
+            Storage::disk('local')->put($storagePath, $letterPdf);
 
             MembershipFeePrescription::create([
                 'entryID' => $entry->entryID,
@@ -603,5 +603,23 @@ class MembershipFeePrescriptionController extends Controller
                 'sent_at' => now(),
             ]);
         }
+    }
+
+    private function extractPage(string $pdf, int $page): string
+    {
+        $singlePdf = new Fpdi;
+        $singlePdf->setSourceFile(StreamReader::createByString($pdf));
+
+        $templateId = $singlePdf->importPage($page);
+        $size = $singlePdf->getTemplateSize($templateId);
+
+        $singlePdf->AddPage(
+            $size['width'] > $size['height'] ? 'L' : 'P',
+            [$size['width'], $size['height']]
+        );
+
+        $singlePdf->useTemplate($templateId, 0, 0, $size['width'], $size['height']);
+
+        return $singlePdf->Output('S');
     }
 }

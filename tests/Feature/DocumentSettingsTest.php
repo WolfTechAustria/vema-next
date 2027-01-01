@@ -1,9 +1,11 @@
 <?php
 
 use App\Livewire\Admin\Settings\Documents;
+use App\Models\ActivityLog;
 use App\Models\RecipientGroup;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\ClubBranding;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -113,4 +115,36 @@ test('the birthday recipient group must exist', function () {
         ->set('birthday_recipient_group', 'Gibt es nicht')
         ->call('saveMail')
         ->assertHasErrors('birthday_recipient_group');
+});
+
+test('the size of the signatures is saved within its limits', function () {
+    app(ClubBranding::class)->store('signature_1', UploadedFile::fake()->image('unterschrift.png', 300, 100));
+
+    Livewire::actingAs($this->admin)
+        ->test(Documents::class)
+        ->assertSee('Größe auf dem Brief')
+        ->assertSet('signatory_1_image_height', 11)
+        ->set('signatory_1_image_height', 18)
+        ->call('saveLetter')
+        ->assertHasNoErrors()
+        ->set('signatory_1_image_height', 200)
+        ->call('saveLetter')
+        ->assertHasErrors('signatory_1_image_height');
+
+    expect(Setting::current()->signatory_1_image_height)->toBe(18)
+        ->and(ActivityLog::query()->where('action', 'settings.letter_updated')->sole()->changes)->toBe([[
+            'field' => 'Unterzeichner 1 – Höhe der Unterschrift (mm)',
+            'old' => '11',
+            'new' => '18',
+            'masked' => false,
+        ]]);
+});
+
+test('only admins can load the preview of a signature', function () {
+    app(ClubBranding::class)->store('signature_1', UploadedFile::fake()->image('unterschrift.png', 300, 100));
+
+    $this->get(route('admin.settings.documents.signature', 1))->assertRedirect();
+    $this->actingAs(User::factory()->create())->get(route('admin.settings.documents.signature', 1))->assertForbidden();
+    $this->actingAs($this->admin)->get(route('admin.settings.documents.signature', 1))->assertOk()->assertHeader('Content-Type', 'image/png');
+    $this->get(route('admin.settings.documents.signature', 2))->assertNotFound();
 });

@@ -28,6 +28,20 @@ class BrandingController extends Controller
     }
 
     /**
+     * Unterschriftenbild für die Vorschau in den Einstellungen, nur für Admins.
+     */
+    public function signature(int $number, ClubBranding $branding): BinaryFileResponse
+    {
+        $path = $branding->path('signature_'.$number);
+
+        abort_if($path === null, 404);
+
+        return response()->file($path, [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
      * favicon.ico aus dem Vereinslogo (ohne Logo: VEMA-Symbol) — für die App
      * und die Vereinshomepage.
      */

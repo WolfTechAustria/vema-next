@@ -41,8 +41,10 @@ class Documents extends Component
         'letter_place' => 'Ort in der Datumszeile',
         'signatory_1_title' => 'Unterzeichner 1 – Funktion',
         'signatory_1_name' => 'Unterzeichner 1 – Name',
+        'signatory_1_image_height' => 'Unterzeichner 1 – Höhe der Unterschrift (mm)',
         'signatory_2_title' => 'Unterzeichner 2 – Funktion',
         'signatory_2_name' => 'Unterzeichner 2 – Name',
+        'signatory_2_image_height' => 'Unterzeichner 2 – Höhe der Unterschrift (mm)',
     ];
 
     /**
@@ -84,6 +86,10 @@ class Documents extends Component
     public string $signatory_2_title = '';
 
     public string $signatory_2_name = '';
+
+    public int $signatory_1_image_height = ClubBranding::DEFAULT_SIGNATURE_HEIGHT;
+
+    public int $signatory_2_image_height = ClubBranding::DEFAULT_SIGNATURE_HEIGHT;
 
     public ?TemporaryUploadedFile $logoUpload = null;
 
@@ -147,6 +153,9 @@ class Documents extends Component
         $this->signatory_2_title = $setting->signatory_2_title ?? '';
         $this->signatory_2_name = $setting->signatory_2_name ?? '';
 
+        $this->signatory_1_image_height = app(ClubBranding::class)->signatureHeight(1);
+        $this->signatory_2_image_height = app(ClubBranding::class)->signatureHeight(2);
+
         $margins = app(ClubBranding::class)->listMargins();
         $this->list_margin_top = $margins['top'];
         $this->list_margin_right = $margins['right'];
@@ -171,24 +180,28 @@ class Documents extends Component
 
     public function saveLetter(): void
     {
+        $signatureHeight = ['required', 'integer', 'between:'.ClubBranding::MIN_SIGNATURE_HEIGHT.','.ClubBranding::MAX_SIGNATURE_HEIGHT];
+
         $validated = $this->validate([
             'letter_place' => ['nullable', 'string', 'max:100'],
             'signatory_1_title' => ['nullable', 'string', 'max:100'],
             'signatory_1_name' => ['nullable', 'string', 'max:100'],
             'signatory_2_title' => ['nullable', 'string', 'max:100'],
             'signatory_2_name' => ['nullable', 'string', 'max:100'],
+            'signatory_1_image_height' => $signatureHeight,
+            'signatory_2_image_height' => $signatureHeight,
         ]);
 
-        $before = Setting::current()->only(array_keys(self::LETTER_ACTIVITY_LABELS));
+        $before = $this->letterSnapshot();
 
         Setting::current()->update(array_map(
-            fn (?string $value): ?string => $value ?: null,
+            fn (string|int|null $value): string|int|null => $value ?: null,
             $validated
         ));
 
         $changes = ActivityLogger::changes(
             $before,
-            Setting::current()->fresh()->only(array_keys(self::LETTER_ACTIVITY_LABELS)),
+            $this->letterSnapshot(),
             self::LETTER_ACTIVITY_LABELS
         );
 
@@ -201,6 +214,20 @@ class Documents extends Component
         }
 
         session()->flash('success', 'Briefeinstellungen wurden gespeichert.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function letterSnapshot(): array
+    {
+        $branding = app(ClubBranding::class);
+
+        return [
+            ...Setting::current()->only(array_keys(self::LETTER_ACTIVITY_LABELS)),
+            'signatory_1_image_height' => $branding->signatureHeight(1),
+            'signatory_2_image_height' => $branding->signatureHeight(2),
+        ];
     }
 
     public function saveListLayout(): void
@@ -462,6 +489,10 @@ class Documents extends Component
             'hasSignature' => [
                 1 => $branding->path('signature_1') !== null,
                 2 => $branding->path('signature_2') !== null,
+            ],
+            'signatureUrls' => [
+                1 => $branding->signaturePreviewUrl(1),
+                2 => $branding->signaturePreviewUrl(2),
             ],
             'hasStoredSmtpPassword' => filled($setting->smtp_password),
             'hasStoredImapPassword' => filled($setting->imap_password),

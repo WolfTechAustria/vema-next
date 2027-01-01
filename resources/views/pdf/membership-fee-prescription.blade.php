@@ -78,28 +78,6 @@
 
             font-size: 8.5pt;
         }
-
-        .signatures {
-            width: 100%;
-
-            margin-top: 3mm;
-
-            border-collapse: collapse;
-        }
-
-        .signatures td {
-            width: 50%;
-            vertical-align: top;
-
-            font-size: 8.5pt;
-        }
-
-        .signature-image {
-            height: 11mm;
-
-            margin-top: 1mm;
-            margin-bottom: 1mm;
-        }
     </style>
 </head>
 
@@ -140,11 +118,9 @@
     {{-- Datum --}}
     <div class="subject-row">
 
-        <div class="date">
+        <div style="text-align: {{ $template->dateAlign() }};">
             {{ \App\Models\Setting::current()->letterDateLine() }}
         </div>
-
-        <div class="clearfix"></div>
 
     </div>
 
@@ -159,7 +135,7 @@
     @include('pdf.partials.fee-payment', ['entry' => $entry, 'amount' => $amount])
 
     {{-- Unterschriften --}}
-    @include('pdf.partials.signatures', ['rightAlignSecond' => true])
+    @include('pdf.partials.signatures')
 
 </div>
 

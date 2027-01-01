@@ -942,6 +942,8 @@ Hier bearbeiten Sie die Texte für Beitragsvorschreibungen, Erinnerungen, Rundsc
 
 **Betreff bei Vorschreibung und Erinnerung:** Der Betreff aus dem Template steht im Brief über dem Text und ist zugleich der Betreff der E-Mail. Platzhalter wie `{{year}}` oder `{{reminder_level}}` werden auch hier ersetzt. Unter **Darstellung des Betreffs im Brief** legen Sie für jedes der beiden Templates fest, ob der Betreff im Brief erscheint, und wählen **Schriftgröße**, **Ausrichtung**, **Schriftfarbe** und **Schriftstil** (fett, kursiv, unterstrichen). Die Zeile darunter zeigt sofort, wie er aussieht. Ist der Betreff im Brief ausgeblendet, gilt er weiterhin für die E-Mail. Die Anrede schreiben Sie selbst in den Text, z. B. „Hallo {{first_name}},“.
 
+**Position von Ort und Datum:** Ebenfalls je Template wählen Sie, ob die Zeile „Musterort, am …“ links, zentriert oder rechts steht.
+
 Neue Vereine starten mit fertigen Vorlagen, die Sie an Ihren Verein anpassen können: **„Mitgliedsbeitragsvorschreibung“** und **„Mitgliedsbeitrag Erinnerung“** sowie die Willkommens-E-Mails **„Willkommen – neues Mitglied“** und **„Willkommen – neuer Funktionärszugang“**.
 
 > **Willkommens-E-Mails:** Hier bearbeiten Sie nur Betreff und Begrüßungstext. Die Buttons (Mitgliederbereich, WhatsApp-Community bzw. Passwort festlegen und Anmeldung) fügt VEMA automatisch darunter an. Unter der Vorlage stehen die jeweils passenden Platzhalter, z. B. `{{club_name}}` für den Vereinsnamen oder `{{username}}` für den Benutzernamen; eine PDF-Vorschau gibt es für E-Mail-Vorlagen nicht. Sie erscheinen auch nicht als Vorlage für Rundschreiben.
@@ -1123,7 +1125,8 @@ Hier legen Sie fest, wie Briefe und E-Mails des Vereins aussehen:
 **Briefe**
 
 - **Ort in der Datumszeile:** z. B. „Musterort, am 26.09.2026“. Leer lassen, um den Ort aus den Vereinsdaten zu verwenden.
-- **Unterschrift 1** und **Unterschrift 2:** jeweils **Funktion** (z. B. „Der Obmann“), **Name** (z. B. „MUSTER Max“) und optional ein Bild der **Unterschrift** (JPG/PNG). Unterschriften ohne Funktion und Name werden weggelassen.
+- **Unterschrift 1** (steht im Brief links) und **Unterschrift 2** (rechts): jeweils **Funktion** (z. B. „Der Obmann“), **Name** (z. B. „MUSTER Max“) und optional ein Bild der **Unterschrift** (JPG/PNG). Unterschriften ohne Funktion und Name werden weggelassen.
+- **Größe auf dem Brief:** Sobald ein Bild hinterlegt ist, stellen Sie mit dem Regler ein, wie hoch die Unterschrift gedruckt wird (5 bis 30 mm, üblich sind 11 mm). Die Vorschau darunter ändert sich sofort mit. Funktion und Name bleiben dabei an ihrem Platz: Eine größere Unterschrift ragt über den Text hinaus, wie von Hand unterschrieben. Der weiße Hintergrund des Bildes wird im Brief durchsichtig. Die Größe gilt für Rundschreiben, Vorschreibungen und Erinnerungen und für jede Unterschrift getrennt. Sehr breite Bilder verkleinert VEMA so weit, dass beide Unterschriften nebeneinander Platz haben.
 - Mit **Speichern** übernehmen.
 
 **E-Mail**
