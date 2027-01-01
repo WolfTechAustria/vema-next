@@ -311,9 +311,6 @@ Route::middleware(['auth', 'active.staff', 'two-factor'])->group(function () {
     Route::post('/circulars/{circular}/recipients/{recipient}/test-mail', [CircularController::class, 'sendTestMail'])
         ->name('circulars.test-mail');
 
-    Route::post('/circulars/{circular}/send-emails', [CircularController::class, 'sendAllEmails'])
-        ->name('circulars.send-emails');
-
     Route::post('/circulars/{circular}/mark-post-sent', [CircularController::class, 'markPostAsSent'])
         ->name('circulars.mark-post-sent');
 

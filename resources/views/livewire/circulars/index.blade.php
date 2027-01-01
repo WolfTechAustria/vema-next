@@ -232,22 +232,17 @@
 
                                 @if($circular->open_email_recipients_count > 0)
 
-                                    <form
-                                        method="POST"
-                                        action="{{ route('circulars.send-emails', $circular) }}"
-                                        class="inline"
-                                        onsubmit="return confirm('Rundschreiben jetzt an alle noch offenen E-Mail-Empfänger senden?')"
+                                    <button
+                                        type="button"
+                                        wire:click="sendEmails({{ $circular->circularID }})"
+                                        wire:confirm="Rundschreiben jetzt an alle noch offenen E-Mail-Empfänger senden?"
+                                        wire:loading.attr="disabled"
+                                        wire:target="sendEmails"
+                                        class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
                                     >
-                                        @csrf
-
-                                        <button
-                                            type="submit"
-                                            class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-                                        >
-                                            E-Mail versenden
-                                        </button>
-
-                                    </form>
+                                        <span wire:loading.remove wire:target="sendEmails({{ $circular->circularID }})">E-Mail versenden</span>
+                                        <span wire:loading wire:target="sendEmails({{ $circular->circularID }})">Wird gestartet …</span>
+                                    </button>
 
                                 @else
 
@@ -1082,6 +1077,11 @@
 
         </div>
 
+    @endif
+
+
+    @if($bulkSend)
+        @include('partials.bulk-send', ['heading' => 'Rundschreiben wird versendet'])
     @endif
 
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Circulars\Index as CircularsIndex;
 use App\Mail\BirthdayListMail;
 use App\Models\Circular;
 use App\Models\CircularRecipient;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Services\BirthdayRecipientService;
 use App\Services\ImapSentMailService;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
@@ -66,9 +68,9 @@ it('sends every circular recipient a separate mail', function () {
         ]);
     }
 
-    $this->actingAs(User::factory()->admin()->create())
-        ->post(route('circulars.send-emails', $circular))
-        ->assertRedirect();
+    $this->actingAs(User::factory()->admin()->create());
+
+    Livewire::test(CircularsIndex::class)->call('sendEmails', $circular->circularID);
 
     $messages = sentMessages();
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Circulars\Index as CircularsIndex;
 use App\Livewire\Members\Show as MembersShow;
 use App\Mail\CircularMail;
 use App\Models\Circular;
@@ -73,8 +74,8 @@ describe('sending', function () {
         $max = addCircularRecipient($this->circular, circularMember('Max', 'm'), 'Familie.Huber@example.com ');
         $eva = addCircularRecipient($this->circular, circularMember('Eva', 'w', 'Berger'), 'eva@example.com');
 
-        $this->post(route('circulars.send-emails', $this->circular))
-            ->assertSessionHas('success', 'Rundschreiben wurde an 3 Empfänger per E-Mail versendet (2 E-Mails, gemeinsame Adressen zusammengefasst).');
+        Livewire::test(CircularsIndex::class)->call('sendEmails', $this->circular->circularID)
+            ->assertSee('Rundschreiben wurde an 3 Empfänger per E-Mail versendet (2 E-Mails, gemeinsame Adressen zusammengefasst).');
 
         Mail::assertSentCount(2);
 
@@ -93,7 +94,7 @@ describe('sending', function () {
         $contact = ExternalContact::create(['name' => 'Karl', 'surname' => 'Extern', 'email' => 'gemeinsam@example.com', 'active' => true]);
         addCircularRecipient($this->circular, $contact, 'gemeinsam@example.com');
 
-        $this->post(route('circulars.send-emails', $this->circular));
+        Livewire::test(CircularsIndex::class)->call('sendEmails', $this->circular->circularID);
 
         Mail::assertSentCount(1);
     });

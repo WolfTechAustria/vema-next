@@ -3,6 +3,10 @@
 namespace App\Livewire\Circulars;
 
 use App\Enums\CircularStatus;
+use App\Enums\PushCategory;
+use App\Exceptions\MailQuotaExceededException;
+use App\Livewire\Concerns\DescribesMailFailures;
+use App\Mail\CircularMail;
 use App\Models\Circular;
 use App\Models\CircularAttachment;
 use App\Models\CircularRecipient;
@@ -12,19 +16,41 @@ use App\Models\MemberField;
 use App\Models\RecipientGroup;
 use App\Models\Template;
 use App\Services\ActivityLogger;
+use App\Services\ImapSentMailService;
+use App\Services\MailQuota;
 use App\Services\MemberFields;
+use App\Services\PushNotifier;
 use App\Services\TemplateRendererService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Throwable;
 
 class Index extends Component
 {
+    use DescribesMailFailures;
     use WithFileUploads;
+
+    /**
+     * So lange verschickt ein Aufruf beim Versand, dann meldet er den
+     * Fortschritt und die Seite ruft den nächsten Abschnitt ab.
+     */
+    private const BULK_SEND_SECONDS = 4;
+
+    /**
+     * Laufender Versand: je offener E-Mail-Adresse ein Empfänger und was bisher geschah.
+     *
+     * @var array{circularID: int, queue: list<int>, total: int, mails: int, sent: list<int>, failures: list<string>, logID: ?int, startedAt: string}|null
+     */
+    #[Locked]
+    public ?array $bulkSend = null;
 
     public array $existingAttachments = [];
 
@@ -601,6 +627,294 @@ class Index extends Component
     public function contentLocked(): bool
     {
         return $this->editingStatus === CircularStatus::PartiallySent;
+    }
+
+    /**
+     * Verschickt das Rundschreiben an alle noch offenen E-Mail-Empfänger, eine
+     * E-Mail je Adresse.
+     */
+    public function sendEmails(int $circularID): void
+    {
+        if ($this->bulkSend !== null) {
+            return;
+        }
+
+        $circular = Circular::query()->findOrFail($circularID);
+
+        $households = $this->openEmailRecipients($circular->circularID)
+            ->groupBy(fn (CircularRecipient $recipient) => CircularRecipient::normalizeEmail($recipient->email));
+
+        if ($households->isEmpty()) {
+            session()->flash('error', 'Keine noch offenen E-Mail-Empfänger vorhanden.');
+
+            return;
+        }
+
+        // Vor dem ersten Versand: reicht das E-Mail-Kontingent für alle?
+        app(MailQuota::class)->ensureAvailable($households->count());
+
+        $this->bulkSend = [
+            'circularID' => $circular->circularID,
+            'queue' => array_values($households->map(fn (Collection $household) => (int) $household->first()->recipientID)->all()),
+            'total' => $households->count(),
+            'mails' => 0,
+            'sent' => [],
+            'failures' => [],
+            'logID' => null,
+            'startedAt' => now()->toDateTimeString(),
+        ];
+
+        $this->continueBulkSend();
+    }
+
+    /**
+     * Nächster Abschnitt des Versands; die Seite ruft das so lange auf, bis
+     * alles versendet ist.
+     */
+    public function continueBulkSend(): void
+    {
+        if ($this->bulkSend === null) {
+            return;
+        }
+
+        try {
+            // Nie zwei Abschnitte gleichzeitig, auch nicht aus zwei Fenstern.
+            Cache::lock('circular-bulk-send', 120)->block(20, fn () => $this->sendNextFromQueue());
+        } catch (MailQuotaExceededException $exception) {
+            $this->finishBulkSend();
+            session()->flash('error', $exception->getMessage());
+
+            return;
+        }
+
+        if ($this->bulkSend['queue'] === []) {
+            $this->finishBulkSend();
+        }
+    }
+
+    public function stopBulkSend(): void
+    {
+        if ($this->bulkSend !== null) {
+            $this->finishBulkSend();
+        }
+    }
+
+    private function sendNextFromQueue(): void
+    {
+        $state = $this->bulkSend;
+
+        if ($state === null) {
+            return;
+        }
+
+        $circular = Circular::query()->with('attachments')->findOrFail($state['circularID']);
+        $stopAt = now()->addSeconds(self::BULK_SEND_SECONDS);
+        $newlySent = [];
+        $failuresBefore = count($state['failures']);
+
+        try {
+            while ($state['queue'] !== [] && now()->lt($stopAt)) {
+                $household = CircularRecipient::query()
+                    ->where('delivery_method', 'email')
+                    ->whereNotNull('email')
+                    ->find($state['queue'][0])
+                    ?->emailHousehold() ?? new EloquentCollection;
+
+                // Frisch geprüft: nach einer Unterbrechung oder in einem zweiten Fenster ist die Mail vielleicht schon draußen.
+                $open = $household->whereNull('sent_at')->values();
+                $failures = $open->isEmpty() ? [] : $this->trySendToHousehold($circular, $open);
+
+                if ($failures !== []) {
+                    $state['failures'] = [...$state['failures'], ...$failures];
+                } else {
+                    $sent = $open->isEmpty() ? $household->where('sent_at', '>=', $state['startedAt']) : $open;
+                    $sentIDs = array_values($sent->map(fn (CircularRecipient $recipient) => (int) $recipient->recipientID)->all());
+
+                    $state['sent'] = [...$state['sent'], ...$sentIDs];
+                    $state['mails'] += $sentIDs === [] ? 0 : 1;
+
+                    if ($open->isNotEmpty()) {
+                        $newlySent = [...$newlySent, ...$sentIDs];
+                    }
+                }
+
+                array_shift($state['queue']);
+            }
+        } finally {
+            if ($newlySent !== []) {
+                $this->markCircularSentWhenComplete($circular);
+            }
+
+            if ($newlySent !== [] || count($state['failures']) > $failuresBefore) {
+                $state['logID'] = $this->logBulkSend($circular, count($state['sent']), $state['mails'], count($state['failures']), $state['logID']);
+            }
+
+            $this->bulkSend = $state;
+
+            if ($newlySent !== []) {
+                $this->pushNewCircular($circular, $newlySent);
+            }
+        }
+    }
+
+    /**
+     * Verschickt die gemeinsame E-Mail an alle offenen Empfänger einer Adresse.
+     * Scheitert sie, werden Namen und Grund zurückgegeben, damit eine
+     * abgelehnte Adresse den übrigen Versand nicht aufhält.
+     *
+     * @param  EloquentCollection<int, CircularRecipient>  $household
+     * @return list<string>
+     */
+    private function trySendToHousehold(Circular $circular, EloquentCollection $household): array
+    {
+        $recipient = $household->firstOrFail();
+
+        try {
+            $rawMessage = Mail::to($recipient->email)
+                ->send(new CircularMail($circular, $recipient, $household))
+                ?->getSymfonySentMessage()
+                ->toString();
+        } catch (MailQuotaExceededException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return array_values($household
+                ->map(fn (CircularRecipient $recipient) => $recipient->display_name.$this->mailFailureReason($exception))
+                ->all());
+        }
+
+        // Sofort festhalten: Bricht danach etwas ab, darf niemand die Mail doppelt bekommen.
+        CircularRecipient::query()
+            ->whereKey($household->modelKeys())
+            ->update(['sent_at' => now()]);
+
+        if ($rawMessage) {
+            try {
+                app(ImapSentMailService::class)->append($rawMessage);
+            } catch (Throwable $imapException) {
+                Log::warning(
+                    'Rundschreiben wurde versendet, konnte aber nicht im IMAP-Gesendet-Ordner gespeichert werden.',
+                    [
+                        'circularID' => $circular->circularID,
+                        'recipientIDs' => $household->modelKeys(),
+                        'error' => $imapException->getMessage(),
+                    ]
+                );
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @return EloquentCollection<int, CircularRecipient>
+     */
+    private function openEmailRecipients(int $circularID): EloquentCollection
+    {
+        return CircularRecipient::query()
+            ->where('circularID', $circularID)
+            ->where('delivery_method', 'email')
+            ->whereNotNull('email')
+            ->whereNull('sent_at')
+            ->orderBy('recipientID')
+            ->get();
+    }
+
+    /**
+     * Post-Empfänger halten das Rundschreiben offen, bis auch deren Versand
+     * bestätigt ist.
+     */
+    private function markCircularSentWhenComplete(Circular $circular): void
+    {
+        if ($circular->recipients()->whereNull('sent_at')->doesntExist()) {
+            $circular->update([
+                'status' => 'sent',
+                'sent_at' => now(),
+            ]);
+        }
+    }
+
+    /**
+     * @param  ?int  $continues  Eintrag des laufenden Versands, der ergänzt wird
+     */
+    private function logBulkSend(Circular $circular, int $sent, int $mails, int $failed, ?int $continues): int
+    {
+        return ActivityLogger::log(
+            'circular.emails_sent',
+            'Rundschreiben „'.$circular->title.'“ wurde an '.$sent.' Empfänger per E-Mail versendet'
+                .$this->sharedAddressNote($sent, $mails).'.'
+                .($failed > 0 ? ' '.$failed.' Empfänger konnten nicht erreicht werden.' : ''),
+            'Circular',
+            $circular->circularID,
+            continues: $continues,
+        )->activityLogID;
+    }
+
+    /**
+     * Mitglieder nach jedem Abschnitt auf den Mitgliederbereich hinweisen,
+     * damit auch ein abgebrochener Versand alle Beschickten erreicht.
+     *
+     * @param  list<int>  $recipientIDs
+     */
+    private function pushNewCircular(Circular $circular, array $recipientIDs): void
+    {
+        $memberIDs = CircularRecipient::query()
+            ->whereKey($recipientIDs)
+            ->whereNotNull('memberID')
+            ->pluck('memberID');
+
+        app(PushNotifier::class)->toMembers(
+            Member::query()->whereIn('memberID', $memberIDs)->get(),
+            PushCategory::Documents,
+            'Neues Rundschreiben',
+            $circular->title,
+            route('member.circulars'),
+            'circular-'.$circular->circularID,
+        );
+    }
+
+    private function finishBulkSend(): void
+    {
+        $result = $this->bulkSend;
+        $this->bulkSend = null;
+
+        $sent = count($result['sent']);
+        $remaining = count($result['queue']);
+
+        if ($sent > 0) {
+            session()->flash('success', 'Rundschreiben wurde an '.$sent.' Empfänger per E-Mail versendet'
+                .$this->sharedAddressNote($sent, $result['mails']).'.');
+        }
+
+        $problems = [];
+
+        if ($result['failures'] !== []) {
+            $problems[] = 'Nicht versendet an: '.implode(', ', $result['failures'])
+                .'. Diese Empfänger bleiben offen. Bitte die E-Mail-Adresse prüfen.';
+        }
+
+        if ($remaining > 0) {
+            $problems[] = 'Versand angehalten, noch '.$remaining.' '.($remaining === 1 ? 'E-Mail' : 'E-Mails')
+                .' offen. Mit „E-Mail versenden“ geht es mit dem Rest weiter, niemand bekommt die E-Mail doppelt.';
+        }
+
+        if ($problems !== []) {
+            session()->flash('warning', implode(' ', $problems));
+        }
+    }
+
+    /**
+     * Hinweis, wenn mehrere Empfänger eine gemeinsame E-Mail bekommen haben,
+     * z. B. „ (5 E-Mails, gemeinsame Adressen zusammengefasst)“.
+     */
+    private function sharedAddressNote(int $recipientCount, int $mailCount): string
+    {
+        if ($mailCount === 0 || $mailCount === $recipientCount) {
+            return '';
+        }
+
+        return ' ('.$mailCount.' '.($mailCount === 1 ? 'E-Mail' : 'E-Mails').', gemeinsame Adressen zusammengefasst)';
     }
 
     /**

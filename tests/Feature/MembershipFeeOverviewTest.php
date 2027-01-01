@@ -17,11 +17,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\Mailer\Envelope;
-use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
-use Symfony\Component\Mailer\SentMessage;
-use Symfony\Component\Mailer\Transport\TransportInterface;
-use Symfony\Component\Mime\RawMessage;
 
 beforeEach(function () {
     $this->travelTo('2026-06-15 10:00:00');
@@ -291,36 +286,6 @@ describe('guided dispatch', function () {
     });
 });
 
-/**
- * Mailserver, der eine Adresse ablehnt und je Mail einige Sekunden braucht.
- */
-function rejectingMailServer(string $rejected = '', int $secondsPerMail = 0): void
-{
-    Mail::extend('rejecting', fn () => new class($rejected, $secondsPerMail) implements TransportInterface
-    {
-        public function __construct(private string $rejected, private int $secondsPerMail) {}
-
-        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
-        {
-            test()->travel($this->secondsPerMail)->seconds();
-            $envelope ??= Envelope::create($message);
-
-            if ($envelope->getRecipients()[0]->getAddress() === $this->rejected) {
-                throw new UnexpectedResponseException('Recipient address rejected', 550);
-            }
-
-            return new SentMessage($message, $envelope);
-        }
-
-        public function __toString(): string
-        {
-            return 'rejecting';
-        }
-    });
-
-    config(['mail.default' => 'rejecting', 'mail.mailers.rejecting' => ['transport' => 'rejecting']]);
-}
-
 describe('dispatch problems', function () {
     it('skips a rejected address, names the member and sends the rest', function () {
         rejectingMailServer('abgelehnt@example.com');
@@ -364,9 +329,9 @@ describe('dispatch problems', function () {
 
         Livewire::test(MembershipFeesIndex::class)
             ->call('sendPendingPrescriptions')
-            ->assertSee('1 von 3 erledigt')
+            ->assertSee('1 von 3 E-Mails erledigt')
             ->call('continueBulkSend')
-            ->assertSee('2 von 3 erledigt')
+            ->assertSee('2 von 3 E-Mails erledigt')
             ->assertSee('1 nicht versendet')
             ->call('continueBulkSend')
             ->assertSet('bulkSend', null)
