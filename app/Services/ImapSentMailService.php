@@ -20,13 +20,8 @@ class ImapSentMailService
      */
     public function sendAndAppend(Mailable $mail, string $to, array $logContext = []): void
     {
-        $rawMessage = null;
 
-        $mail->withSymfonyMessage(function ($message) use (&$rawMessage) {
-            $rawMessage = $message->toString();
-        });
-
-        Mail::to($to)->send($mail);
+        $rawMessage = Mail::to($to)->send($mail)?->getSymfonySentMessage()->toString();
 
         if (! $rawMessage) {
             return;

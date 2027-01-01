@@ -75,12 +75,7 @@ class WelcomeMailService
         $text = $this->render(Template::MEMBER_WELCOME, $this->memberPlaceholders($member));
         $mail = new MemberWelcomeMail($member, $text['subject'], $text['body']);
 
-        $rawMessage = null;
-        $mail->withSymfonyMessage(function ($message) use (&$rawMessage) {
-            $rawMessage = $message->toString();
-        });
-
-        Mail::to($emails)->send($mail);
+        $rawMessage = Mail::to($emails)->send($mail)?->getSymfonySentMessage()->toString();
 
         if ($rawMessage) {
             try {

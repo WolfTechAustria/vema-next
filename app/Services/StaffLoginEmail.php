@@ -118,14 +118,9 @@ class StaffLoginEmail
     private function notifyOldAddress(User $user, string $oldEmail, string $newEmail): void
     {
         $mail = new StaffLoginEmailChangedMail($user, $newEmail);
-        $rawMessage = null;
-
-        $mail->withSymfonyMessage(function ($message) use (&$rawMessage) {
-            $rawMessage = $message->toString();
-        });
 
         try {
-            Mail::to($oldEmail)->send($mail);
+            $rawMessage = Mail::to($oldEmail)->send($mail)?->getSymfonySentMessage()->toString();
         } catch (Throwable $exception) {
             report($exception);
 

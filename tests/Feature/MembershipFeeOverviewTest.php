@@ -2,6 +2,7 @@
 
 use App\Exports\MembershipFeesExport;
 use App\Livewire\MembershipFees\Index as MembershipFeesIndex;
+use App\Mail\BirthdayListMail;
 use App\Mail\MembershipFeePrescriptionMail;
 use App\Models\ActivityLog;
 use App\Models\Member;
@@ -16,6 +17,11 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\RawMessage;
 
 beforeEach(function () {
     $this->travelTo('2026-06-15 10:00:00');
@@ -261,5 +267,116 @@ describe('guided dispatch', function () {
         Mail::assertSent(MembershipFeePrescriptionMail::class, fn ($mail) => $mail->hasTo('faellig@example.com'));
 
         expect(MembershipFeePrescription::query()->where('type', 'reminder')->count())->toBe(1);
+    });
+});
+
+/**
+ * Mailserver, der eine Adresse ablehnt und je Mail einige Sekunden braucht.
+ */
+function rejectingMailServer(string $rejected = '', int $secondsPerMail = 0): void
+{
+    Mail::extend('rejecting', fn () => new class($rejected, $secondsPerMail) implements TransportInterface
+    {
+        public function __construct(private string $rejected, private int $secondsPerMail) {}
+
+        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+        {
+            test()->travel($this->secondsPerMail)->seconds();
+            $envelope ??= Envelope::create($message);
+
+            if ($envelope->getRecipients()[0]->getAddress() === $this->rejected) {
+                throw new UnexpectedResponseException('Recipient address rejected', 550);
+            }
+
+            return new SentMessage($message, $envelope);
+        }
+
+        public function __toString(): string
+        {
+            return 'rejecting';
+        }
+    });
+
+    config(['mail.default' => 'rejecting', 'mail.mailers.rejecting' => ['transport' => 'rejecting']]);
+}
+
+describe('dispatch problems', function () {
+    it('skips a rejected address, names the member and sends the rest', function () {
+        rejectingMailServer('abgelehnt@example.com');
+        $first = overviewFee('Erster', 'erster@example.com');
+        $rejected = overviewFee('Abgelehnt', 'abgelehnt@example.com');
+        $last = overviewFee('Letzter', 'letzter@example.com');
+
+        Livewire::test(MembershipFeesIndex::class)->call('sendPendingPrescriptions')
+            ->assertSee('2 Beitragsvorschreibung(en)')
+            ->assertSee('Max Abgelehnt (E-Mail-Adresse abgelehnt)');
+
+        expect(MembershipFeePrescription::query()->pluck('entryID')->all())->toBe([$first->entryID, $last->entryID])
+            ->and(ActivityLog::query()->where('action', 'fee.prescriptions_sent')->sole()->description)->toContain('2 Mitglieder')
+            ->and(Storage::disk('local')->allFiles('membership-fees/2026/'.$rejected->memberID))->toBe([]);
+    });
+
+    it('skips a rejected address when sending reminders', function () {
+        rejectingMailServer('abgelehnt@example.com');
+        overviewFee('Abgelehnt', 'abgelehnt@example.com', prescribedAt: '2026-03-01');
+        $last = overviewFee('Letzter', 'letzter@example.com', prescribedAt: '2026-03-01');
+
+        Livewire::test(MembershipFeesIndex::class)->call('sendDueReminders')->assertSee('Max Abgelehnt (E-Mail-Adresse abgelehnt)');
+
+        expect(MembershipFeePrescription::query()->where('type', 'reminder')->sole()->entryID)->toBe($last->entryID);
+    });
+
+    it('reports a rejected address for a single prescription', function () {
+        rejectingMailServer('abgelehnt@example.com');
+        $entry = overviewFee('Abgelehnt', 'abgelehnt@example.com');
+
+        Livewire::test(MembershipFeesIndex::class)->call('requestEmailSend', $entry->entryID)
+            ->assertSee('Max Abgelehnt (E-Mail-Adresse abgelehnt)');
+
+        expect(MembershipFeePrescription::query()->exists())->toBeFalse()
+            ->and(ActivityLog::query()->where('action', 'fee.prescriptions_sent')->exists())->toBeFalse();
+    });
+
+    it('stops large dispatches in time and continues with the rest', function () {
+        rejectingMailServer(secondsPerMail: 25);
+        $ids = collect(['Eins', 'Zwei', 'Drei'])->map(fn (string $name) => overviewFee($name, strtolower($name).'@example.com')->entryID);
+
+        $page = Livewire::test(MembershipFeesIndex::class)
+            ->set('selectedEntries', $ids->map(fn (int $id) => (string) $id)->all())
+            ->call('sendSelectedByEmail')
+            ->assertSet('selectedEntries', [(string) $ids[2]])
+            ->assertSee('Noch 1 offen');
+
+        $page->call('sendSelectedByEmail')->assertSet('selectedEntries', []);
+
+        expect(MembershipFeePrescription::query()->pluck('entryID')->all())->toBe($ids->all());
+    });
+
+    it('records a sent prescription before filing the copy with its PDF', function () {
+        $recorded = null;
+        $copy = '';
+        $this->mock(ImapSentMailService::class)->shouldReceive('append')->once()
+            ->andReturnUsing(function (string $rawMessage) use (&$recorded, &$copy) {
+                $copy = $rawMessage;
+                $recorded = MembershipFeePrescription::query()->count();
+            });
+        overviewFee('Huber', 'huber@example.com');
+
+        Livewire::test(MembershipFeesIndex::class)->call('sendPendingPrescriptions');
+
+        expect($recorded)->toBe(1)
+            ->and($copy)->toContain('application/pdf')->toContain('filename=Mitgliedsbeitrag_2026_Huber_');
+    });
+
+    it('files copies of other mails with their attachments', function () {
+        $copy = '';
+        $service = Mockery::mock(ImapSentMailService::class)->makePartial();
+        $service->shouldReceive('append')->once()->andReturnUsing(function (string $rawMessage) use (&$copy) {
+            $copy = $rawMessage;
+        });
+
+        $service->sendAndAppend(new BirthdayListMail('Juni 2026', 1, '%PDF-', 'Liste.pdf'), 'huber@example.com');
+
+        expect($copy)->toContain('filename=Liste.pdf');
     });
 });

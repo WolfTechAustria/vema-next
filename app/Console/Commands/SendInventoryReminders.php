@@ -64,12 +64,7 @@ class SendInventoryReminders extends Command
 
         $mail = new InventoryReminderMail($inspections, $returns);
 
-        $rawMessage = null;
-        $mail->withSymfonyMessage(function ($message) use (&$rawMessage) {
-            $rawMessage = $message->toString();
-        });
-
-        Mail::to($recipients->all())->send($mail);
+        $rawMessage = Mail::to($recipients->all())->send($mail)?->getSymfonySentMessage()->toString();
 
         if ($rawMessage) {
             try {

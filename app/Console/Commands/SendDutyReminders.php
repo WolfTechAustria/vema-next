@@ -76,15 +76,7 @@ class SendDutyReminders extends Command
 
             $mail = new DutyReminderMail($assignment);
 
-            $rawMessage = null;
-
-            $mail->withSymfonyMessage(
-                function ($message) use (&$rawMessage) {
-                    $rawMessage = $message->toString();
-                }
-            );
-
-            Mail::to($email)->send($mail);
+            $rawMessage = Mail::to($email)->send($mail)?->getSymfonySentMessage()->toString();
 
             if ($rawMessage) {
                 try {

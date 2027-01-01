@@ -147,8 +147,6 @@ class CircularController extends Controller
             'Dieser Empfänger hat keine gültige E-Mail-Adresse.'
         );
 
-        $rawMessage = null;
-
         // Die Testmail geht bewusst nur an diese eine Person.
         $mail = new CircularMail(
             $circular,
@@ -156,13 +154,7 @@ class CircularController extends Controller
             new EloquentCollection([$recipient])
         );
 
-        $mail->withSymfonyMessage(
-            function ($message) use (&$rawMessage) {
-                $rawMessage = $message->toString();
-            }
-        );
-
-        Mail::to($recipient->email)->send($mail);
+        $rawMessage = Mail::to($recipient->email)->send($mail)?->getSymfonySentMessage()->toString();
 
         if ($rawMessage) {
             try {
@@ -241,24 +233,16 @@ class CircularController extends Controller
 
             try {
 
-                $rawMessage = null;
-
                 $mail = new CircularMail(
                     $circular,
                     $recipient,
                     $household
                 );
 
-                $mail->withSymfonyMessage(
-                    function ($message) use (&$rawMessage) {
-                        $rawMessage = $message->toString();
-                    }
-                );
-
                 /*
                  * 1. E-Mail tatsächlich versenden
                  */
-                Mail::to($recipient->email)->send($mail);
+                $rawMessage = Mail::to($recipient->email)->send($mail)?->getSymfonySentMessage()->toString();
 
                 /*
                  * Ab hier gilt die Mail für alle Personen dieser Adresse als versendet.

@@ -387,13 +387,9 @@ class SepaDebitRuns
             }
 
             $mail = new SepaPreNotificationMail($run, $item);
-            $rawMessage = null;
-            $mail->withSymfonyMessage(function ($message) use (&$rawMessage) {
-                $rawMessage = $message->toString();
-            });
 
             try {
-                Mail::to($email)->send($mail);
+                $rawMessage = Mail::to($email)->send($mail)?->getSymfonySentMessage()->toString();
             } catch (Throwable $exception) {
                 Log::warning('Vorabinformation zur Lastschrift konnte nicht versendet werden.', ['itemID' => $item->itemID, 'error' => $exception->getMessage()]);
 

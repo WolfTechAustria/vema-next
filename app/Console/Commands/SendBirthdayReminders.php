@@ -76,15 +76,7 @@ class SendBirthdayReminders extends Command
                 isRound: $member->isRoundBirthday($age)
             );
 
-            $rawMessage = null;
-
-            $mail->withSymfonyMessage(
-                function ($message) use (&$rawMessage) {
-                    $rawMessage = $message->toString();
-                }
-            );
-
-            Mail::bcc($recipients->all())->send($mail);
+            $rawMessage = Mail::bcc($recipients->all())->send($mail)?->getSymfonySentMessage()->toString();
 
             if ($rawMessage) {
                 try {
