@@ -212,6 +212,9 @@ describe('import', function () {
 });
 
 describe('manual payments', function () {
+    // Gebucht wird mit dem heutigen Datum, das Vereinsjahr oben ist 2026.
+    beforeEach(fn () => $this->travelTo('2026-06-15 10:00:00'));
+
     it('does not touch the cash book unless the setting is on', function () {
         Livewire::test(MembershipFeesIndex::class)->call('markPaid', $this->maxEntry->entryID);
 
