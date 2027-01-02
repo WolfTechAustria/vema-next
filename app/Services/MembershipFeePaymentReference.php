@@ -11,11 +11,40 @@ use App\Models\MembershipFeeEntry;
  */
 class MembershipFeePaymentReference
 {
+    private const PATTERN = '/MB\s*[-\/]?\s*(20\d{2})\s*[-\/]?\s*(\d{1,7})(?!\d)/i';
+
     public function for(MembershipFeeEntry $entry): string
     {
         $year = $entry->year?->year ?? $entry->year()->value('year');
 
-        return sprintf('MB%d-%05d', $year, $entry->entryID);
+        return $this->format((int) $year, $entry->entryID);
+    }
+
+    /**
+     * Passt ein Suchtext zu dieser Referenz? Erkennt die ganze
+     * Referenz in jeder Schreibweise und Teile davon („MB2026-000“, „00042“,
+     * „42“). Ohne Ziffer trifft nichts, damit „mb“ nur nach Namen sucht.
+     */
+    public function matches(string $reference, string $search): bool
+    {
+        if (preg_match(self::PATTERN, $search, $match) && $this->format((int) $match[1], (int) $match[2]) === $reference) {
+            return true;
+        }
+
+        $needle = strtoupper((string) preg_replace('/[\s\-\/]+/', '', $search));
+
+        if (! preg_match('/^(MB)?\d+$/', $needle)) {
+            return false;
+        }
+
+        $reference = str_replace('-', '', $reference);
+
+        if (str_starts_with($needle, 'MB')) {
+            return str_starts_with($reference, $needle);
+        }
+
+        return str_contains(substr($reference, 6), $needle)
+            || (strlen($needle) > 4 && str_starts_with(substr($reference, 2), $needle));
     }
 
     /**
@@ -25,7 +54,7 @@ class MembershipFeePaymentReference
      */
     public function parse(?string $text): ?int
     {
-        if ($text === null || ! preg_match_all('/MB\s*[-\/]?\s*(20\d{2})\s*[-\/]?\s*(\d{1,7})(?!\d)/i', $text, $matches, PREG_SET_ORDER)) {
+        if ($text === null || ! preg_match_all(self::PATTERN, $text, $matches, PREG_SET_ORDER)) {
             return null;
         }
 
@@ -38,5 +67,10 @@ class MembershipFeePaymentReference
         }
 
         return null;
+    }
+
+    public function format(int $year, int $entryId): string
+    {
+        return sprintf('MB%d-%05d', $year, $entryId);
     }
 }

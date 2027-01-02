@@ -700,7 +700,9 @@ Die Seite hat fünf Reiter:
 - **Auswertung:** Jahresvergleich, Zahlungsarten und Wirkung der Erinnerungen (Kapitel 8.10)
 - **Einstellungen:** Standardbetrag, Erinnerungsregeln, Kassabuch und Jahresabschluss (Kapitel 8.3 und 8.7)
 
-**Reiter „Beiträge“:** Oben stehen drei Kacheln **Offen**, **Bezahlt** und **Befreit** mit Anzahl und Eurosumme – ein Klick filtert die Liste danach. Darunter folgen die Suche nach einem Mitglied und die Filter **Status**, **Versand** (*Ohne Vorschreibung*, *Erinnerung fällig*, *Bereits erinnert*) und **E-Mail** (*Mit E-Mail*, *Ohne E-Mail*). Suche und Filter bleiben beim Scrollen oben stehen. Am Smartphone sind die Filter hinter **Filter** zugeklappt.
+**Reiter „Beiträge“:** Oben stehen drei Kacheln **Offen**, **Bezahlt** und **Befreit** mit Anzahl und Eurosumme – ein Klick filtert die Liste danach. Darunter folgen die Suche nach Name oder Zahlungsreferenz und die Filter **Status**, **Versand** (*Ohne Vorschreibung*, *Erinnerung fällig*, *Bereits erinnert*) und **E-Mail** (*Mit E-Mail*, *Ohne E-Mail*). Suche und Filter bleiben beim Scrollen oben stehen. Am Smartphone sind die Filter hinter **Filter** zugeklappt.
+
+**Zahlungsreferenz:** Unter jedem Namen steht die Referenz, die auch als Verwendungszweck auf der Vorschreibung gedruckt ist, z. B. MB2026-00042. Geben Sie sie in die Suche ein, um eine Überweisung dem richtigen Mitglied zuzuordnen – auch ohne Bindestrich oder nur die letzten Ziffern (z. B. 42). Gesucht wird im gewählten Beitragsjahr; gehört eine vollständige Referenz zu einem anderen Jahr, nennt VEMA dieses Jahr.
 
 Die Liste zeigt pro Mitglied:
 
@@ -828,7 +830,7 @@ Die erste Lastschrift auf ein Mandat wird als Erstlastschrift (FRST), alle weite
 | **Vorschlag** | Verwendungszweck passt, aber der Betrag weicht ab – oder Name bzw. IBAN des Mitglieds und Betrag passen. Bitte prüfen und anhaken. |
 | **keine Zuordnung** | z. B. Spenden oder Zahlungen ohne Verwendungszweck |
 
-Mit **Beitrag zuordnen** bzw. **ändern** wählen Sie selbst einen offenen Beitrag. Bereits bezahlte Beiträge und solche im Lastschrift-Einzug werden nie vorgeschlagen. Zahlungen, die schon einmal eingelesen wurden, sind als *schon verbucht* ausgegraut – ein Auszug kann also gefahrlos mehrfach eingelesen werden.
+Mit **Beitrag zuordnen** bzw. **ändern** wählen Sie selbst einen offenen Beitrag; suchen können Sie nach Name oder Zahlungsreferenz. Bereits bezahlte Beiträge und solche im Lastschrift-Einzug werden nie vorgeschlagen. Zahlungen, die schon einmal eingelesen wurden, sind als *schon verbucht* ausgegraut – ein Auszug kann also gefahrlos mehrfach eingelesen werden.
 
 **4. Übernehmen:** Die angehakten Beiträge gelten als **bezahlt** (Zahlungsdatum = Buchungsdatum, Zahlungsart *Überweisung*) und jede Zahlung wird als eigene **Einnahme ins Kassabuch** gebucht (Kategorie *Mitgliedsbeiträge*). Liegt das Buchungsdatum in keinem offenen Vereinsjahr des Kassabuchs, wird der Beitrag nur abgehakt – VEMA weist vorher darauf hin.
 

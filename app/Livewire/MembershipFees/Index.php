@@ -425,10 +425,14 @@ class Index extends Component
                 fn ($query) => $query->where('status', $this->statusFilter)
             )
             ->when($this->search, function ($query) {
-                $query->whereHas('member', function ($query) {
+                $query->where(function ($query) {
                     $query
-                        ->where('name', 'like', '%'.$this->search.'%')
-                        ->orWhere('surname', 'like', '%'.$this->search.'%');
+                        ->whereHas('member', function ($query) {
+                            $query
+                                ->where('name', 'like', '%'.$this->search.'%')
+                                ->orWhere('surname', 'like', '%'.$this->search.'%');
+                        })
+                        ->orWhereIn('entryID', $this->entryIdsByReference());
                 });
             })
             ->when(
@@ -457,6 +461,40 @@ class Index extends Component
                 ->values(),
             default => $entries,
         };
+    }
+
+    /**
+     * Beiträge des gewählten Jahres, deren Zahlungsreferenz zur Suche passt.
+     *
+     * @return list<int>
+     */
+    private function entryIdsByReference(): array
+    {
+        $year = $this->selectedYear();
+
+        if (! $year || ! preg_match('/\d/', $this->search)) {
+            return [];
+        }
+
+        $references = app(MembershipFeePaymentReference::class);
+
+        return array_values(MembershipFeeEntry::query()
+            ->where('yearID', $year->yearID)
+            ->pluck('entryID')
+            ->map(fn ($entryId) => (int) $entryId)
+            ->filter(fn (int $entryId) => $references->matches($references->format((int) $year->year, $entryId), $this->search))
+            ->all());
+    }
+
+    /**
+     * Gehört die gesuchte Zahlungsreferenz zu einem anderen Beitragsjahr?
+     */
+    private function otherYearOfSearchedReference(): ?MembershipFeeYear
+    {
+        $entryId = app(MembershipFeePaymentReference::class)->parse($this->search);
+        $yearId = $entryId ? MembershipFeeEntry::query()->whereKey($entryId)->value('yearID') : null;
+
+        return $yearId && (int) $yearId !== (int) $this->yearId ? MembershipFeeYear::find((int) $yearId) : null;
     }
 
     public function downloadSelected()
@@ -1703,6 +1741,7 @@ class Index extends Component
             'years' => $years,
             'selectedYear' => $selectedYear,
             'entries' => $entries,
+            'referenceYear' => $this->tab === 'beitraege' && $entries->isEmpty() ? $this->otherYearOfSearchedReference() : null,
             'totals' => $totals,
             'yearStatus' => $selectedYear ? $yearStatus->status($selectedYear, $allEntries) : [],
             'pendingPrescriptions' => $this->tab === 'versand' ? $yearStatus->pendingPrescriptions($allEntries) : null,

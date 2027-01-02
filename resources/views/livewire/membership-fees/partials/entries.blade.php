@@ -1,6 +1,10 @@
 @php
     $selectedCount = count($selectedEntries);
     $editable = (bool) $selectedYear->active;
+    $references = app(\App\Services\MembershipFeePaymentReference::class);
+    $emptyText = $referenceYear
+        ? "Diese Zahlungsreferenz gehört zum Beitragsjahr {$referenceYear->year}. Wähle oben dieses Jahr aus."
+        : 'Keine Beiträge gefunden.';
     $activeFilterCount = collect([$statusFilter !== 'all', $reminderFilter !== 'all', $emailFilter !== 'all'])->filter()->count();
     $allFilteredSelected = $entries->isNotEmpty()
         && $entries->pluck('entryID')->map(fn ($id) => (string) $id)->diff($selectedEntries)->isEmpty();
@@ -31,12 +35,12 @@
     <div x-data="{ filters: false }" class="sticky top-16 z-20 rounded-t-xl border-b border-slate-200 bg-white/95 backdrop-blur">
 
         <div class="flex flex-wrap items-center gap-2 p-3 sm:p-4">
-            <label for="fee-search" class="sr-only">Mitglied suchen</label>
+            <label for="fee-search" class="sr-only">Mitglied oder Zahlungsreferenz suchen</label>
             <input
                 id="fee-search"
                 type="search"
                 wire:model.live.debounce.300ms="search"
-                placeholder="Mitglied suchen …"
+                placeholder="Name oder Zahlungsreferenz …"
                 class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm md:max-w-xs"
             >
 
@@ -165,9 +169,9 @@
 
                         <td class="px-4 py-3">
                             <div class="font-medium text-slate-900">{{ $entry->member?->surname }} {{ $entry->member?->name }}</div>
-                            @if($entry->member?->emails->isEmpty())
-                                <div class="text-xs text-slate-400">ohne E-Mail</div>
-                            @endif
+                            <div class="whitespace-nowrap text-xs text-slate-500">
+                                <span title="Zahlungsreferenz">{{ $references->for($entry) }}</span>{{ $entry->member?->emails->isEmpty() ? ' · ohne E-Mail' : '' }}
+                            </div>
                         </td>
 
                         <td class="px-4 py-3">
@@ -198,7 +202,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-12 text-center text-sm text-slate-500">Keine Beiträge gefunden.</td>
+                        <td colspan="6" class="px-6 py-12 text-center text-sm text-slate-500">{{ $emptyText }}</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -220,6 +224,8 @@
                             </div>
                         </div>
 
+                        <div class="text-xs text-slate-500" title="Zahlungsreferenz">{{ $references->for($entry) }}</div>
+
                         <div class="mt-1.5">
                             @include('livewire.membership-fees.partials.entry-dispatch', ['entry' => $entry])
                         </div>
@@ -231,7 +237,7 @@
                 </div>
             </div>
         @empty
-            <p class="px-4 py-12 text-center text-sm text-slate-500">Keine Beiträge gefunden.</p>
+            <p class="px-4 py-12 text-center text-sm text-slate-500">{{ $emptyText }}</p>
         @endforelse
     </div>
 </section>
