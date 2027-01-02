@@ -136,6 +136,43 @@ describe('filters and export', function () {
             ->assertDontSee('Gruber');
     });
 
+    it('finds a fee by the payment reference printed on the letter', function (string $format) {
+        $huber = overviewFee('Huber');
+        overviewFee('Gruber');
+
+        Livewire::test(MembershipFeesIndex::class)
+            ->assertSee(sprintf('MB2026-%05d', $huber->entryID))
+            ->set('search', sprintf($format, $huber->entryID))
+            ->assertSee('Huber')
+            ->assertDontSee('Gruber');
+    })->with([
+        'as printed' => 'MB2026-%05d',
+        'changed by the bank' => 'Beitrag mb 2026 %05d',
+        'without leading zeros' => 'MB2026-%d',
+        'number only' => '%05d',
+    ]);
+
+    it('does not treat letters of a name as a reference', function () {
+        overviewFee('Lamberger');
+        overviewFee('Gruber');
+
+        Livewire::test(MembershipFeesIndex::class)
+            ->set('search', 'mb')
+            ->assertSee('Lamberger')
+            ->assertDontSee('Gruber');
+    });
+
+    it('names the year when the reference belongs to another one', function () {
+        $huber = overviewFee('Huber');
+        $nextYear = MembershipFeeYear::create(['year' => 2027, 'name' => 'Mitgliedsbeitrag 2027', 'default_amount' => 30, 'active' => true]);
+
+        Livewire::test(MembershipFeesIndex::class)
+            ->set('yearId', $nextYear->yearID)
+            ->set('search', sprintf('MB2026-%05d', $huber->entryID))
+            ->assertDontSee('Huber')
+            ->assertSee('gehört zum Beitragsjahr 2026');
+    });
+
     it('exports the filtered list to Excel', function () {
         Excel::fake();
         overviewFee('Huber', 'huber@example.com');

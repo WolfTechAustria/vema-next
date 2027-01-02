@@ -191,6 +191,8 @@ describe('import', function () {
             ->call('startAssign', null, $familyPayment->transactionID)
             ->set('entrySearch', 'huber')
             ->assertSee('Huber Anna')
+            ->set('entrySearch', app(MembershipFeePaymentReference::class)->for($this->annaEntry))
+            ->assertSee('Huber Anna')
             ->call('chooseEntry', $this->annaEntry->entryID)
             ->call('ignoreTransaction', $donation->transactionID);
 

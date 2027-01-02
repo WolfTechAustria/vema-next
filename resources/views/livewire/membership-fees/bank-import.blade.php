@@ -213,7 +213,7 @@
                     <input
                         type="search"
                         wire:model.live.debounce.250ms="entrySearch"
-                        placeholder="Mitglied suchen …"
+                        placeholder="Name oder Zahlungsreferenz …"
                         autofocus
                         class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2"
                     >
@@ -224,7 +224,7 @@
                     @forelse($searchResults as $result)
                         <li wire:key="assign-entry-{{ $result->entryID }}">
                             <button type="button" wire:click="chooseEntry({{ $result->entryID }})" class="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-slate-50">
-                                <span class="truncate">{{ $result->member->surname }} {{ $result->member->name }} <span class="text-slate-400">· {{ $result->year?->year }}</span></span>
+                                <span class="truncate">{{ $result->member->surname }} {{ $result->member->name }} <span class="text-slate-400">· {{ app(\App\Services\MembershipFeePaymentReference::class)->for($result) }}</span></span>
                                 <span class="shrink-0 font-medium">{{ number_format($amountOf($result), 2, ',', '.') }} €</span>
                             </button>
                         </li>

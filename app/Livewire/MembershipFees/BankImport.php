@@ -13,6 +13,7 @@ use App\Services\BankStatements\CsvParser;
 use App\Services\BankStatements\PaymentBooking;
 use App\Services\BankStatements\PaymentMatcher;
 use App\Services\CashBookEntries;
+use App\Services\MembershipFeePaymentReference;
 use App\Services\PlanEntitlements;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -350,10 +351,12 @@ class BankImport extends Component
         }
 
         $search = mb_strtolower(trim($this->entrySearch));
+        $references = app(MembershipFeePaymentReference::class);
 
         return $openEntries
             ->filter(fn (MembershipFeeEntry $entry) => $search === ''
-                || str_contains(mb_strtolower($entry->member->name.' '.$entry->member->surname.' '.$entry->member->surname.' '.$entry->member->name), $search))
+                || str_contains(mb_strtolower($entry->member->name.' '.$entry->member->surname.' '.$entry->member->surname.' '.$entry->member->name), $search)
+                || $references->matches($references->for($entry), $search))
             ->sortBy(fn (MembershipFeeEntry $entry) => $entry->member->surname.' '.$entry->member->name.' '.$entry->year?->year)
             ->take(30)
             ->values();
